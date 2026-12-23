@@ -238,10 +238,10 @@
       "use strict";
 
       const games = [
-        { id: "dino", title: "Dino Koşusu", description: "Kaktüsleri zıpla, pterodaktilin altından eğil.", emoji: "🦖", color: "#d7ff64", speed: 330, gravity: 1800, jump: 690, theme: "dino", mode: "runner" },
-        { id: "hopper", title: "Gökyüzü Pilotu", description: "Sağa sola manevra yap, yukarıdan gelen engellerden kaç.", emoji: "✈️", color: "#a48aff", speed: 235, theme: "flight", mode: "flight" },
-        { id: "neon", title: "Neon Kaçış", description: "Yukarı ve aşağı manevra yap, neon duvarlarından sıyrıl.", emoji: "🤖", color: "#ff9a62", speed: 360, theme: "neon", mode: "dodge" },
-        { id: "fuel-car", title: "Yakıt Rotası", description: "Benzin topla, trafikten kaç, depoyu boş bırakma.", emoji: "🚗", color: "#ff6868", speed: 285, theme: "fuel", mode: "fuel" }
+        { id: "dino", title: "Dino Koşusu", description: "Kaktüsleri zıpla, uçan kuşlardan eğilerek kaç.", emoji: "🦖", color: "#d7ff64", speed: 330, gravity: 1800, jump: 690, theme: "dino", mode: "runner" },
+        { id: "hopper", title: "Gökyüzü Pilotu", description: "Meteor ve dronlardan kaçmak için manevra yap.", emoji: "✈️", color: "#a48aff", speed: 235, theme: "flight", mode: "flight" },
+        { id: "neon", title: "Neon Kaçış", description: "Neon duvarları ve uzay gemilerinden kaç.", emoji: "🤖", color: "#ff9a62", speed: 360, theme: "neon", mode: "dodge" },
+        { id: "fuel-car", title: "Yakıt Rotası", description: "Benzin topla, trafikten ve yol engellerinden kaç.", emoji: "🚗", color: "#ff6868", speed: 285, theme: "fuel", mode: "fuel" }
       ];
       const canvas = document.getElementById("game-canvas");
       const ctx = canvas.getContext("2d");
@@ -327,12 +327,15 @@
 
       function updateScore() {
         scoreElement.textContent = String(score).padStart(5, "0");
-        const level = Math.min(8, Math.floor(score / 100) + 1);
-        document.getElementById("difficulty-level").textContent = "SEVİYE " + level;
+        document.getElementById("difficulty-level").textContent = "SEVİYE " + getLevel();
+      }
+
+      function getLevel() {
+        return Math.floor(score / 100) + 1;
       }
 
       function getDifficultyProgress() {
-        return Math.min(score / 700, 1);
+        return 1 - Math.pow(.82, getLevel() - 1);
       }
 
       function getSpawnDelay(initial, minimum, variation) {
@@ -417,10 +420,10 @@
         const instructions = flight
           ? "Uçağını sağa sola yönlendir. Engeller yukarıdan aşağı süzülüyor; aralarından geçip rekorunu kır."
           : dodge
-            ? "Robotunu yukarı ve aşağı hareket ettir. Neon duvarlarındaki boşluklardan geç ve gelen enerji kürelerinden kaç."
+            ? "Robotunu yukarı ve aşağı hareket ettir. Neon duvarlarındaki boşluklardan geç ve uzay gemilerinden kaç."
             : fuelRun
               ? "Araban otomatik ilerler. Sağa sola yönel, benzin bidonlarını topla; gaz hızlandırır ama yakıtı daha hızlı tüketir."
-              : "Engel sırasına dikkat et: alçak engellerin üzerinden zıpla, havadaki engellerin altından eğil.";
+              : "Kaktüsleri zıpla; havadaki kuşların ve pterodaktilin altından eğil.";
         setOverlay("Hazır mısın?", instructions, "OYUNA BAŞLA", game.emoji);
         drawScene();
       }
@@ -488,6 +491,15 @@
             const gapWidth = 150 - progress * 40;
             const gapX = 40 + Math.random() * (canvas.width - gapWidth - 80);
             obstacles.push({ type: "beam", x: 0, y: -26, width: canvas.width, height: 18, gapX: gapX, gapWidth: gapWidth, color: activeGame.color });
+          } else if (getLevel() >= 2 && Math.random() < .2 + progress * .18) {
+            obstacles.push({
+              type: "drone",
+              x: 35 + Math.random() * (canvas.width - 83),
+              y: -44,
+              width: 48,
+              height: 34,
+              color: activeGame.color
+            });
           } else {
             const size = 30 + Math.random() * (30 + progress * 18);
             obstacles.push({
@@ -509,6 +521,17 @@
             const gapHeight = 142 - progress * 42;
             const gapY = 36 + Math.random() * (canvas.height - gapHeight - 72);
             obstacles.push({ type: "gate", x: canvas.width + 20, y: 0, width: 30, height: canvas.height, gapY: gapY, gapHeight: gapHeight, color: activeGame.color });
+          } else if (getLevel() >= 2 && Math.random() < .25 + progress * .2) {
+            const width = 54;
+            const height = 34;
+            obstacles.push({
+              type: "ship",
+              x: canvas.width + 20,
+              y: 18 + Math.random() * (canvas.height - height - 36),
+              width: width,
+              height: height,
+              color: activeGame.color
+            });
           } else {
             const size = 28 + Math.random() * (28 + progress * 18);
             obstacles.push({
@@ -535,8 +558,10 @@
           const laneX = lanes[laneIndex];
           previousVehicleLane = laneIndex;
           vehicleObstacleIndex += 1;
-          if (firstFuel || Math.random() < .38 + progress * .12) {
+          if (firstFuel || Math.random() < .4 + progress * .12) {
             obstacles.push({ type: "fuel", x: laneX + 8, y: -46, width: 30, height: 40, color: "#d7ff64" });
+          } else if (getLevel() >= 2 && Math.random() < .2 + progress * .18) {
+            obstacles.push({ type: "roadblock", x: laneX, y: -54, width: 48, height: 52, color: "#ffc857" });
           } else {
             obstacles.push({ type: "traffic", x: laneX, y: -54, width: 48, height: 52, color: "#ff6868" });
           }
@@ -544,15 +569,16 @@
           return;
         }
 
-        const duck = Math.random() < .35 + progress * .1;
-        const width = duck ? 48 + Math.random() * 22 : 25 + Math.random() * (24 + progress * 10);
-        const height = duck ? 22 : 36 + Math.random() * (45 + progress * 18);
+        const bird = getLevel() >= 2 && Math.random() < .16 + progress * .22;
+        const duck = !bird && Math.random() < .35 + progress * .1;
+        const width = bird ? 44 : duck ? 48 + Math.random() * 22 : 25 + Math.random() * (24 + progress * 10);
+        const height = bird ? 25 : duck ? 22 : 36 + Math.random() * (45 + progress * 18);
         obstacles.push({
-          type: duck ? "duck" : "jump",
+          type: bird ? "bird" : duck ? "duck" : "jump",
           x: canvas.width + 20,
           width: width,
           height: height,
-          y: duck ? groundY - 55 - Math.random() * 6 : groundY - height,
+          y: bird ? groundY - 46 - Math.random() * 5 : duck ? groundY - 55 - Math.random() * 6 : groundY - height,
           color: activeGame.color
         });
         spawnTimer = getSpawnDelay(1.55, .78, .25);
@@ -566,7 +592,7 @@
         const difficulty = getDifficultyProgress();
         const accelerating = activeGame.mode === "fuel" && (keys.has("ArrowUp") || keys.has("w"));
         const braking = activeGame.mode === "fuel" && (keys.has("ArrowDown") || keys.has("s"));
-        const baseSpeed = activeGame.speed * (1 + difficulty * .8);
+        const baseSpeed = activeGame.speed * (1 + difficulty * 1.25);
         vehicleSpeed = activeGame.mode === "fuel"
           ? baseSpeed * (accelerating ? 1.35 : braking ? .62 : 1)
           : baseSpeed;
@@ -808,6 +834,27 @@
           ctx.fillRect(obstacle.gapX + 8, obstacle.y + 7, obstacle.gapWidth - 16, 3);
           return;
         }
+        if (obstacle.type === "drone") {
+          ctx.save();
+          ctx.translate(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2);
+          ctx.shadowColor = obstacle.color;
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = obstacle.color;
+          ctx.beginPath();
+          ctx.roundRect(-17, -8, 34, 16, 7);
+          ctx.fill();
+          ctx.fillRect(-24, -14, 12, 3);
+          ctx.fillRect(12, -14, 12, 3);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#2a2147";
+          ctx.fillRect(-8, -3, 5, 4);
+          ctx.fillRect(3, -3, 5, 4);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(-20, -17, 4, 3);
+          ctx.fillRect(16, -17, 4, 3);
+          ctx.restore();
+          return;
+        }
         ctx.save();
         ctx.translate(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2);
         ctx.rotate(obstacle.rotation);
@@ -907,6 +954,8 @@
             ctx.restore();
             ctx.fillStyle = "#fff1e5";
             ctx.fillRect(obstacle.x + 10, obstacle.gapY + 10, 4, obstacle.gapHeight - 20);
+          } else if (obstacle.type === "ship") {
+            drawNeonShip(obstacle);
           } else {
             drawFlightObstacle(obstacle);
           }
@@ -917,6 +966,31 @@
           ctx.font = "bold 13px Trebuchet MS, sans-serif";
           ctx.fillText("↑ ↓ DİKEY HAREKET", 24, 30);
         }
+      }
+
+      function drawNeonShip(obstacle) {
+        ctx.save();
+        ctx.translate(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2);
+        ctx.shadowColor = obstacle.color;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = obstacle.color;
+        ctx.beginPath();
+        ctx.moveTo(-obstacle.width / 2, 0);
+        ctx.lineTo(-obstacle.width * .2, -obstacle.height * .28);
+        ctx.lineTo(obstacle.width * .25, -obstacle.height * .45);
+        ctx.lineTo(obstacle.width * .12, -obstacle.height * .08);
+        ctx.lineTo(obstacle.width / 2, 0);
+        ctx.lineTo(obstacle.width * .12, obstacle.height * .08);
+        ctx.lineTo(obstacle.width * .25, obstacle.height * .45);
+        ctx.lineTo(-obstacle.width * .2, obstacle.height * .28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#fff4db";
+        ctx.fillRect(-obstacle.width * .12, -3, obstacle.width * .22, 6);
+        ctx.fillStyle = "#ffca77";
+        ctx.fillRect(obstacle.width * .28, -3, 7, 6);
+        ctx.restore();
       }
 
       function drawDodgeBot() {
@@ -983,6 +1057,24 @@
             ctx.fillRect(x + 11, y + 18, 12, 4);
             ctx.fillStyle = "#fff";
             ctx.fillRect(x + 14, y + 11, 6, 4);
+          } else if (obstacle.type === "roadblock") {
+            ctx.save();
+            ctx.fillStyle = "#24262a";
+            ctx.fillRect(obstacle.x + 3, obstacle.y + 8, obstacle.width - 6, 34);
+            ctx.fillStyle = obstacle.color;
+            ctx.fillRect(obstacle.x, obstacle.y + 12, obstacle.width, 22);
+            ctx.beginPath();
+            ctx.rect(obstacle.x, obstacle.y + 12, obstacle.width, 22);
+            ctx.clip();
+            ctx.strokeStyle = "#fff3cf";
+            ctx.lineWidth = 8;
+            for (let stripe = -20; stripe < obstacle.width + 20; stripe += 20) {
+              ctx.beginPath();
+              ctx.moveTo(obstacle.x + stripe, obstacle.y + 36);
+              ctx.lineTo(obstacle.x + stripe + 22, obstacle.y + 10);
+              ctx.stroke();
+            }
+            ctx.restore();
           } else {
             drawRoadCar(obstacle.x, obstacle.y, obstacle.color, false);
           }
@@ -1028,6 +1120,29 @@
 
       function drawObstacle(obstacle, palette) {
         ctx.fillStyle = obstacle.color;
+        if (obstacle.type === "bird" && activeGame.theme === "dino") {
+          const center = obstacle.x + obstacle.width / 2;
+          const bodyY = obstacle.y + obstacle.height * .6;
+          const wing = Math.sin(elapsed * 20 + obstacle.x * .08) * 6;
+          ctx.fillStyle = "#f3c878";
+          ctx.beginPath();
+          ctx.ellipse(center, bodyY, 14, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(center - 2, bodyY);
+          ctx.quadraticCurveTo(center - 11, bodyY - 12 + wing, center - 18, bodyY - 10 + wing);
+          ctx.quadraticCurveTo(center - 15, bodyY - 1, center - 2, bodyY + 2);
+          ctx.fill();
+          ctx.fillStyle = "#ff9a62";
+          ctx.beginPath();
+          ctx.moveTo(center + 12, bodyY - 2);
+          ctx.lineTo(center + 21, bodyY + 1);
+          ctx.lineTo(center + 12, bodyY + 3);
+          ctx.fill();
+          ctx.fillStyle = "#27212a";
+          ctx.fillRect(center + 7, bodyY - 4, 2, 2);
+          return;
+        }
         if (obstacle.type === "duck" && activeGame.theme === "dino") {
           const center = obstacle.x + obstacle.width / 2;
           ctx.fillRect(center - 18, obstacle.y + 8, 36, 8);
