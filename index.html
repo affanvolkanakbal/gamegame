@@ -61,7 +61,7 @@
     .score { color: var(--lime); font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 900; }
 
     .playfield { position: relative; overflow: hidden; background: #171b28; touch-action: manipulation; }
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 360; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 540; }
     .fuel-display { position: absolute; z-index: 1; top: 13px; left: 13px; width: 165px; padding: 9px 11px; border: 1px solid #ffffff30; border-radius: 9px; background: #111318d9; }
     .fuel-caption { display: flex; justify-content: space-between; gap: 8px; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: .1em; }
     .fuel-track { overflow: hidden; height: 7px; margin-top: 7px; border-radius: 8px; background: #41434b; }
@@ -80,11 +80,10 @@
     .control-hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
     .control-hint strong { color: #e8e8e2; }
     .touch-controls { display: flex; align-items: center; gap: 6px; }
-    .touch-button { display: grid; width: 39px; height: 38px; place-items: center; border: 1px solid #414653; border-radius: 9px; background: var(--panel-light); color: var(--text); font-size: 17px; cursor: pointer; touch-action: none; user-select: none; }
+    .touch-button { display: grid; width: 64px; height: 60px; place-items: center; border: 1px solid #414653; border-radius: 12px; background: var(--panel-light); color: var(--text); font-size: 25px; cursor: pointer; touch-action: none; user-select: none; }
+    .touch-button[hidden] { display: none; }
     .touch-button:active, .touch-button.is-active { border-color: var(--lime); background: #343c26; color: var(--lime); }
-    .touch-button.jump { width: 68px; color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .07em; }
-    .is-fuel-game .touch-button { width: 54px; height: 50px; }
-    .is-fuel-game .touch-button.jump { width: 82px; }
+    .touch-button.jump { color: var(--lime); }
 
     .library-panel { padding: 17px; }
     .library-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
@@ -119,8 +118,7 @@
       .game-topline { min-height: 55px; padding: 10px 13px; }
       .game-controls { align-items: flex-start; flex-direction: column; padding: 11px 13px; }
       .touch-controls { align-self: stretch; justify-content: center; }
-      .touch-button { width: 46px; height: 43px; }
-      .touch-button.jump { width: 95px; }
+      .touch-button { width: 76px; height: 68px; }
       .library-panel { padding: 14px; }
       .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .game-card { min-height: 74px; }
@@ -169,7 +167,7 @@
             </div>
           </div>
           <div class="playfield">
-            <canvas id="game-canvas" width="960" height="360" aria-label="Engelleri aşmak için zıpla veya yön tuşlarıyla hareket et"></canvas>
+            <canvas id="game-canvas" width="960" height="540" aria-label="Engelleri aşmak için zıpla veya yön tuşlarıyla hareket et"></canvas>
             <div class="fuel-display" id="fuel-display" role="meter" aria-label="Araç yakıtı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
               <div class="fuel-caption"><span>YAKIT</span><span id="fuel-percent">100%</span></div>
               <div class="fuel-track"><div class="fuel-fill" id="fuel-fill"></div></div>
@@ -184,12 +182,12 @@
             </div>
           </div>
           <div class="game-controls">
-            <p class="control-hint" id="control-hint"><strong>Kontroller</strong> · ← → hareket · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat</p>
+            <p class="control-hint" id="control-hint"><strong>Kontroller</strong> · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat</p>
             <div class="touch-controls" aria-label="Dokunmatik oyun kontrolleri">
-              <button class="touch-button" type="button" data-control="left" aria-label="Sola hareket et">←</button>
+              <button class="touch-button" type="button" data-control="left" aria-label="Sola hareket et" hidden>←</button>
               <button class="touch-button" type="button" data-control="down" aria-label="Eğil" id="down-control">↓</button>
-              <button class="touch-button jump" type="button" data-control="up" aria-label="Zıpla" id="up-control">ZIPLA ↑</button>
-              <button class="touch-button" type="button" data-control="right" aria-label="Sağa hareket et">→</button>
+              <button class="touch-button jump" type="button" data-control="up" aria-label="Zıpla" id="up-control">↑</button>
+              <button class="touch-button" type="button" data-control="right" aria-label="Sağa hareket et" hidden>→</button>
             </div>
           </div>
         </section>
@@ -217,8 +215,8 @@
 
       const games = [
         { id: "dino", title: "Dino Koşusu", description: "Kaktüsleri zıpla, pterodaktilin altından eğil.", emoji: "🦖", color: "#d7ff64", speed: 330, gravity: 1800, jump: 690, theme: "dino", mode: "runner" },
-        { id: "hopper", title: "Gökyüzü Pilotu", description: "Yukarı uç, aşağı süzülen engellerden kaç.", emoji: "✈️", color: "#a48aff", speed: 235, theme: "flight", mode: "flight" },
-        { id: "neon", title: "Neon Kaçış", description: "Dört yönde manevra yap, neon duvarlarından sıyrıl.", emoji: "🤖", color: "#ff9a62", speed: 360, theme: "neon", mode: "dodge" },
+        { id: "hopper", title: "Gökyüzü Pilotu", description: "Sağa sola manevra yap, yukarıdan gelen engellerden kaç.", emoji: "✈️", color: "#a48aff", speed: 235, theme: "flight", mode: "flight" },
+        { id: "neon", title: "Neon Kaçış", description: "Yukarı ve aşağı manevra yap, neon duvarlarından sıyrıl.", emoji: "🤖", color: "#ff9a62", speed: 360, theme: "neon", mode: "dodge" },
         { id: "fuel-car", title: "Yakıt Rotası", description: "Benzin topla, trafikten kaç, depoyu boş bırakma.", emoji: "🚗", color: "#ff6868", speed: 285, theme: "fuel", mode: "fuel" }
       ];
       const canvas = document.getElementById("game-canvas");
@@ -227,7 +225,7 @@
       const scoreElement = document.getElementById("score");
       const startButton = document.getElementById("start-button");
       const player = { x: 90, y: 0, width: 38, height: 46, velocityY: 0, grounded: true, sliding: false, slideTimer: 0 };
-      const groundY = 286;
+      const groundY = canvas.height - 74;
       const keys = new Set();
       let activeGame = games[0];
       let gameState = "ready";
@@ -317,6 +315,7 @@
       }
 
       function resetGame() {
+        keys.clear();
         obstacles = [];
         particles = [];
         elapsed = 0;
@@ -352,32 +351,36 @@
         const flight = game.mode === "flight";
         const dodge = game.mode === "dodge";
         const fuelRun = game.mode === "fuel";
-        document.body.classList.toggle("is-fuel-game", fuelRun);
+        const verticalControls = game.mode === "runner" || dodge;
+        document.querySelector('[data-control="left"]').hidden = verticalControls;
+        document.querySelector('[data-control="right"]').hidden = verticalControls;
+        document.getElementById("up-control").hidden = !verticalControls;
+        document.getElementById("down-control").hidden = !verticalControls;
         document.getElementById("control-hint").innerHTML = flight
-          ? "<strong>Kontroller</strong> · ← → yana uç · ↑ ↓ yüksel / alçal · <strong>ESC</strong> duraklat"
+          ? "<strong>Kontroller</strong> · ← → yana uç · <strong>ESC</strong> duraklat"
           : dodge
-            ? "<strong>Kontroller</strong> · ← → yana kaç · ↑ ↓ yüksel / alçal · <strong>ESC</strong> duraklat"
+            ? "<strong>Kontroller</strong> · ↑ ↓ yukarı / aşağı hareket · <strong>ESC</strong> duraklat"
             : fuelRun
-              ? "<strong>Kontroller</strong> · ← → direksiyon · ↑ gaz · ↓ fren · <strong>ESC</strong> duraklat"
-              : "<strong>Kontroller</strong> · ← → hareket · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat";
-        document.getElementById("up-control").textContent = fuelRun ? "GAZ ↑" : flight || dodge ? "YUKARI ↑" : "ZIPLA ↑";
-        document.getElementById("up-control").setAttribute("aria-label", fuelRun ? "Gaza bas" : flight || dodge ? "Yukarı hareket et" : "Zıpla");
-        document.getElementById("down-control").textContent = fuelRun ? "FREN ↓" : "↓";
-        document.getElementById("down-control").setAttribute("aria-label", fuelRun ? "Fren yap" : flight || dodge ? "Aşağı hareket et" : "Eğil");
+              ? "<strong>Kontroller</strong> · ← → direksiyon · <strong>ESC</strong> duraklat"
+              : "<strong>Kontroller</strong> · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat";
+        document.getElementById("up-control").textContent = "↑";
+        document.getElementById("up-control").setAttribute("aria-label", game.mode === "runner" ? "Zıpla" : "Yukarı hareket et");
+        document.getElementById("down-control").textContent = "↓";
+        document.getElementById("down-control").setAttribute("aria-label", game.mode === "runner" ? "Eğil" : "Aşağı hareket et");
         document.getElementById("game-canvas").setAttribute("aria-label", flight
-          ? "Uçağı yön tuşlarıyla hareket ettirip yukarıdan aşağı gelen engellerden kaç"
+          ? "Uçağı sağa ve sola hareket ettirip yukarıdan aşağı gelen engellerden kaç"
           : dodge
-            ? "Robotu dört yönde hareket ettirip neon bariyerlerden kaç"
+            ? "Robotu yukarı ve aşağı hareket ettirip neon bariyerlerden kaç"
             : fuelRun
-              ? "Arabayı yön tuşlarıyla sür, benzin topla ve trafikten kaç"
+              ? "Arabayı sağa ve sola sür, benzin topla ve trafikten kaç"
               : "Karışık engelleri zıplayarak ve eğilerek aş");
         document.getElementById("fuel-display").hidden = !fuelRun;
         resetGame();
         gameState = "ready";
         const instructions = flight
-          ? "Uçağını yön tuşlarıyla dört yönde uçur. Engeller yukarıdan aşağı süzülüyor; aralarından geçip rekorunu kır."
+          ? "Uçağını sağa sola yönlendir. Engeller yukarıdan aşağı süzülüyor; aralarından geçip rekorunu kır."
           : dodge
-            ? "Robotunu dört yönde hareket ettir. Neon duvarlarındaki boşluklardan geç ve gelen enerji kürelerinden kaç."
+            ? "Robotunu yukarı ve aşağı hareket ettir. Neon duvarlarındaki boşluklardan geç ve gelen enerji kürelerinden kaç."
             : fuelRun
               ? "Araban otomatik ilerler. Sağa sola yönel, benzin bidonlarını topla; gaz hızlandırır ama yakıtı daha hızlı tüketir."
               : "Engel sırasına dikkat et: alçak engellerin üzerinden zıpla, havadaki engellerin altından eğil.";
@@ -422,11 +425,6 @@
           player.sliding = false;
           burst(player.x + 15, groundY - 5, activeGame.color, 5);
         }
-      }
-
-      function movePlayer(direction) {
-        if (gameState !== "running") return;
-        player.x = Math.max(38, Math.min(205, player.x + direction * 34));
       }
 
       function setSliding(value) {
@@ -542,17 +540,17 @@
           }
         }
 
-        if (activeGame.mode === "flight" || activeGame.mode === "dodge") {
+        if (activeGame.mode === "flight") {
           const movement = 290 * delta;
           if (keys.has("ArrowLeft") || keys.has("a")) player.x -= movement;
           if (keys.has("ArrowRight") || keys.has("d")) player.x += movement;
+          player.x = Math.max(12, Math.min(canvas.width - player.width - 12, player.x));
+        } else if (activeGame.mode === "dodge") {
+          const movement = 290 * delta;
           if (keys.has("ArrowUp") || keys.has("w")) player.y -= movement;
           if (keys.has("ArrowDown") || keys.has("s")) player.y += movement;
-          player.x = Math.max(12, Math.min(canvas.width - player.width - 12, player.x));
           player.y = Math.max(12, Math.min(canvas.height - player.height - 12, player.y));
         } else if (activeGame.mode === "runner") {
-          if (keys.has("ArrowLeft") || keys.has("a")) player.x = Math.max(38, player.x - 240 * delta);
-          if (keys.has("ArrowRight") || keys.has("d")) player.x = Math.min(205, player.x + 240 * delta);
           if (keys.has("ArrowDown") || keys.has("s")) setSliding(true);
 
           player.velocityY += activeGame.gravity * delta;
@@ -747,7 +745,7 @@
         if (gameState === "ready") {
           ctx.fillStyle = "#f4efff";
           ctx.font = "bold 13px Trebuchet MS, sans-serif";
-          ctx.fillText("↑ YÜKSEL · ↓ ALÇAL · ← → MANEVRA", 24, 30);
+          ctx.fillText("← → MANEVRA", 24, 30);
         }
       }
 
@@ -871,7 +869,7 @@
         if (gameState === "ready") {
           ctx.fillStyle = "#fff2e9";
           ctx.font = "bold 13px Trebuchet MS, sans-serif";
-          ctx.fillText("DÖRT YÖNDE MANEVRA YAP!", 24, 30);
+          ctx.fillText("↑ ↓ DİKEY HAREKET", 24, 30);
         }
       }
 
@@ -1054,31 +1052,22 @@
 
       document.querySelectorAll(".touch-button").forEach(function (button) {
         const control = button.dataset.control;
+        const keyForControl = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[control];
         button.addEventListener("pointerdown", function (event) {
           event.preventDefault();
           button.classList.add("is-active");
-          if (activeGame.mode === "fuel") {
+          if (activeGame.mode !== "runner") {
             if (gameState !== "running") startGame();
-            const keyForControl = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[control];
             keys.add(keyForControl);
-          } else if (activeGame.mode !== "runner") {
-            if (gameState !== "running") startGame();
-            if (control === "left") player.x = Math.max(12, player.x - 38);
-            if (control === "right") player.x = Math.min(canvas.width - player.width - 12, player.x + 38);
-            if (control === "up") player.y = Math.max(12, player.y - 38);
-            if (control === "down") player.y = Math.min(canvas.height - player.height - 12, player.y + 38);
           } else {
             if (control === "up") jump();
-            if (control === "left") movePlayer(-1);
-            if (control === "right") movePlayer(1);
             if (control === "down") setSliding(true);
           }
           if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
         });
         function release() {
           button.classList.remove("is-active");
-          if (activeGame.mode === "fuel") {
-            const keyForControl = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[control];
+          if (activeGame.mode !== "runner") {
             keys.delete(keyForControl);
           } else if (control === "down") {
             setSliding(false);
@@ -1114,10 +1103,6 @@
         } else if (key === "ArrowDown" || key.toLowerCase() === "s") {
           keys.add(key === "ArrowDown" ? "ArrowDown" : "s");
           setSliding(true);
-        } else if (key === "ArrowLeft" || key.toLowerCase() === "a") {
-          keys.add(key === "ArrowLeft" ? "ArrowLeft" : "a");
-        } else if (key === "ArrowRight" || key.toLowerCase() === "d") {
-          keys.add(key === "ArrowRight" ? "ArrowRight" : "d");
         }
       });
       window.addEventListener("keyup", function (event) {
