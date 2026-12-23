@@ -1,6 +1,6 @@
 # GameGame — Mini oyun salonu
 
-GameGame is a browser-based arcade with keyboard and touch controls. Choose between four games: jump and duck through Dino Koşusu, dodge neon gates in Neon Kaçış, fly through falling hazards in Gökyüzü Pilotu, or steer Yakıt Rotası while collecting fuel and avoiding traffic.
+GameGame is a browser-based arcade with keyboard and touch controls. Choose between four games: jump and duck through Dino Koşusu, dodge neon gates in Neon Kaçış, fly through falling hazards in Gökyüzü Pilotu, or steer Yakıt Rotası while collecting fuel and avoiding traffic. As your score rises, the level, speed, and obstacle frequency increase.
 
 ## Local website
 
