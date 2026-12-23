@@ -56,6 +56,7 @@
     .game-topline { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 61px; padding: 12px 19px; border-bottom: 1px solid var(--line); }
     .game-title-wrap { min-width: 0; }
     .game-kicker { display: block; margin-bottom: 4px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .difficulty-level { color: var(--lime); }
     .game-title { overflow: hidden; margin: 0; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
     .score-box { flex: 0 0 auto; text-align: right; }
     .score-label { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
@@ -178,7 +179,7 @@
         <section class="game-panel" aria-label="Oyun alanı">
           <div class="game-topline">
             <div class="game-title-wrap">
-              <span class="game-kicker">Şimdi oynuyorsun</span>
+              <span class="game-kicker">Şimdi oynuyorsun · <span id="difficulty-level">SEVİYE 1</span></span>
               <h2 class="game-title" id="active-game-title">Dino Koşusu</h2>
             </div>
             <div class="score-box" aria-live="polite">
@@ -254,12 +255,12 @@
       let elapsed = 0;
       let score = 0;
       let bestScore = readBest(games[0].id);
-      let spawnTimer = 1.1;
+      let spawnTimer = 1.2;
       let lastFrame = 0;
       let worldOffset = 0;
       let pauseWasRunning = false;
-      let runnerObstacleIndex = 0;
       let vehicleObstacleIndex = 0;
+      let previousVehicleLane = -1;
       let fuel = 100;
       let vehicleSpeed = 0;
 
@@ -322,6 +323,17 @@
 
       function updateScore() {
         scoreElement.textContent = String(score).padStart(5, "0");
+        const level = Math.min(6, Math.floor(elapsed / 18) + 1);
+        document.getElementById("difficulty-level").textContent = "SEVİYE " + level;
+      }
+
+      function getDifficultyProgress() {
+        return Math.min(elapsed / 90, 1);
+      }
+
+      function getSpawnDelay(initial, minimum, variation) {
+        const progress = getDifficultyProgress();
+        return initial + (minimum - initial) * progress + Math.random() * variation * (1 - progress * .35);
       }
 
       function updateFuelDisplay() {
@@ -342,7 +354,7 @@
         score = 0;
         fuel = 100;
         vehicleSpeed = activeGame.speed;
-        spawnTimer = 1.05;
+        spawnTimer = 1.2;
         worldOffset = 0;
         player.x = activeGame.mode === "flight" ? canvas.width / 2 - player.width / 2
           : activeGame.mode === "dodge" ? 100
@@ -354,8 +366,8 @@
         player.grounded = true;
         player.sliding = false;
         player.slideTimer = 0;
-        runnerObstacleIndex = 0;
         vehicleObstacleIndex = 0;
+        previousVehicleLane = -1;
         updateScore();
         updateFuelDisplay();
       }
@@ -465,13 +477,14 @@
       }
 
       function spawnObstacle() {
+        const progress = getDifficultyProgress();
         if (activeGame.mode === "flight") {
-          if (Math.random() < .28) {
-            const gapWidth = 115;
-            const gapX = 70 + Math.random() * (canvas.width - gapWidth - 140);
+          if (Math.random() < .24 + progress * .1) {
+            const gapWidth = 150 - progress * 30;
+            const gapX = 40 + Math.random() * (canvas.width - gapWidth - 80);
             obstacles.push({ type: "beam", x: 0, y: -26, width: canvas.width, height: 18, gapX: gapX, gapWidth: gapWidth, color: activeGame.color });
           } else {
-            const size = 30 + Math.random() * 28;
+            const size = 30 + Math.random() * (30 + progress * 12);
             obstacles.push({
               type: "asteroid",
               x: 35 + Math.random() * (canvas.width - size - 70),
@@ -482,17 +495,17 @@
               rotation: Math.random() * Math.PI
             });
           }
-          spawnTimer = Math.max(.62, 1.12 - elapsed / 115) + Math.random() * .34;
+          spawnTimer = getSpawnDelay(1.3, .82, .26);
           return;
         }
 
         if (activeGame.mode === "dodge") {
           if (Math.random() < .38) {
-            const gapHeight = 118;
-            const gapY = 48 + Math.random() * (canvas.height - gapHeight - 96);
+            const gapHeight = 142 - progress * 30;
+            const gapY = 36 + Math.random() * (canvas.height - gapHeight - 72);
             obstacles.push({ type: "gate", x: canvas.width + 20, y: 0, width: 30, height: canvas.height, gapY: gapY, gapHeight: gapHeight, color: activeGame.color });
           } else {
-            const size = 28 + Math.random() * 28;
+            const size = 28 + Math.random() * (28 + progress * 12);
             obstacles.push({
               type: "dodgeAsteroid",
               x: canvas.width + 20,
@@ -503,36 +516,41 @@
               rotation: Math.random() * Math.PI
             });
           }
-          spawnTimer = Math.max(.72, 1.2 - elapsed / 140) + Math.random() * .42;
+          spawnTimer = getSpawnDelay(1.4, .88, .3);
           return;
         }
 
         if (activeGame.mode === "fuel") {
           const firstFuel = vehicleObstacleIndex === 0;
-          const laneX = firstFuel ? 460 : [215, 460, 705][Math.floor(Math.random() * 3)];
+          const lanes = [215, 460, 705];
+          let laneIndex = firstFuel ? 1 : Math.floor(Math.random() * lanes.length);
+          if (!firstFuel && laneIndex === previousVehicleLane) {
+            laneIndex = (laneIndex + 1 + Math.floor(Math.random() * 2)) % lanes.length;
+          }
+          const laneX = lanes[laneIndex];
+          previousVehicleLane = laneIndex;
           vehicleObstacleIndex += 1;
-          if (firstFuel || Math.random() < .38) {
+          if (firstFuel || Math.random() < .38 + progress * .08) {
             obstacles.push({ type: "fuel", x: laneX + 8, y: -46, width: 30, height: 40, color: "#d7ff64" });
           } else {
             obstacles.push({ type: "traffic", x: laneX, y: -54, width: 48, height: 52, color: "#ff6868" });
           }
-          spawnTimer = Math.max(.82, 1.28 - elapsed / 130) + Math.random() * .45;
+          spawnTimer = getSpawnDelay(1.35, .84, .3);
           return;
         }
 
-        const duck = runnerObstacleIndex % 2 === 1;
-        runnerObstacleIndex += 1;
-        const width = duck ? 54 : 25 + Math.random() * 18;
-        const height = duck ? 22 : 36 + Math.random() * 39;
+        const duck = Math.random() < .35 + progress * .1;
+        const width = duck ? 48 + Math.random() * 22 : 25 + Math.random() * (24 + progress * 10);
+        const height = duck ? 22 : 36 + Math.random() * (45 + progress * 18);
         obstacles.push({
           type: duck ? "duck" : "jump",
           x: canvas.width + 20,
           width: width,
           height: height,
-          y: duck ? groundY - 58 : groundY - height,
+          y: duck ? groundY - 55 - Math.random() * 6 : groundY - height,
           color: activeGame.color
         });
-        spawnTimer = Math.max(.88, 1.58 - elapsed / 100) + Math.random() * .35;
+        spawnTimer = getSpawnDelay(1.55, .9, .3);
       }
 
       function update(delta) {
@@ -540,12 +558,14 @@
         elapsed += delta;
         score = Math.floor(elapsed * 10);
         updateScore();
+        const difficulty = getDifficultyProgress();
         const accelerating = activeGame.mode === "fuel" && (keys.has("ArrowUp") || keys.has("w"));
         const braking = activeGame.mode === "fuel" && (keys.has("ArrowDown") || keys.has("s"));
+        const baseSpeed = activeGame.speed * (1 + difficulty * .5);
         vehicleSpeed = activeGame.mode === "fuel"
-          ? activeGame.speed * (accelerating ? 1.35 : braking ? .62 : 1) + Math.min(110, elapsed * 1.2)
-          : activeGame.speed;
-        const speed = activeGame.mode === "fuel" ? vehicleSpeed : activeGame.speed + Math.min(180, elapsed * 2.6);
+          ? baseSpeed * (accelerating ? 1.35 : braking ? .62 : 1)
+          : baseSpeed;
+        const speed = activeGame.mode === "fuel" ? vehicleSpeed : baseSpeed;
         worldOffset = (worldOffset + speed * delta) % (activeGame.mode === "fuel" ? 100 : 80);
 
         if (activeGame.mode === "fuel") {
@@ -589,7 +609,7 @@
         spawnTimer -= delta;
         if (spawnTimer <= 0) spawnObstacle();
         if (activeGame.mode !== "runner") {
-          const obstacleSpeed = speed + Math.min(150, elapsed * 1.4);
+          const obstacleSpeed = speed * (1.08 + difficulty * .12);
           if (activeGame.mode === "flight" || activeGame.mode === "fuel") {
             obstacles.forEach(function (obstacle) { obstacle.y += obstacleSpeed * delta; });
             obstacles = obstacles.filter(function (obstacle) { return obstacle.y < canvas.height + 35; });
