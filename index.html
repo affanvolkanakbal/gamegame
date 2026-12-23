@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="Bir oyun seç, ekrana dokun ya da ok tuşlarına bas ve rekorunu kır.">
+  <title>OYUNLUK — Mini oyunlar, kocaman eğlence</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --panel: #191c24;
+      --panel-light: #20242e;
+      --line: #303541;
+      --text: #f5f4ed;
+      --muted: #9298a6;
+      --lime: #d7ff64;
+      --purple: #a48aff;
+      --orange: #ff9a62;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -20%, #28233e 0, transparent 48%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+    .page { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 27px 0 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+    .brand-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: var(--lime); color: #141610; font-size: 23px; transform: rotate(-5deg); }
+    .brand-name { font-size: 18px; font-weight: 900; letter-spacing: .12em; }
+    .brand-name span { color: var(--lime); }
+    .top-note { color: var(--muted); font-size: 12px; }
+
+    .intro { margin-bottom: 23px; }
+    .eyebrow { margin: 0 0 9px; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(29px, 5vw, 46px); letter-spacing: -.055em; line-height: 1.08; }
+    .intro-copy { margin: 11px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 315px; align-items: start; gap: 20px; }
+    .game-panel, .library-panel { border: 1px solid var(--line); border-radius: 17px; background: #171a21; box-shadow: 0 18px 55px #0003; }
+    .game-panel { overflow: hidden; }
+    .game-topline { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 61px; padding: 12px 19px; border-bottom: 1px solid var(--line); }
+    .game-title-wrap { min-width: 0; }
+    .game-kicker { display: block; margin-bottom: 4px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .game-title { overflow: hidden; margin: 0; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+    .score-box { flex: 0 0 auto; text-align: right; }
+    .score-label { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+    .score { color: var(--lime); font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 900; }
+
+    .playfield { position: relative; overflow: hidden; background: #171b28; touch-action: manipulation; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 360; }
+    .fuel-display { position: absolute; z-index: 1; top: 13px; left: 13px; width: 165px; padding: 9px 11px; border: 1px solid #ffffff30; border-radius: 9px; background: #111318d9; }
+    .fuel-caption { display: flex; justify-content: space-between; gap: 8px; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: .1em; }
+    .fuel-track { overflow: hidden; height: 7px; margin-top: 7px; border-radius: 8px; background: #41434b; }
+    .fuel-fill { width: 100%; height: 100%; border-radius: inherit; background: #d7ff64; transition: width .12s linear, background .15s; }
+    .fuel-fill.is-low { background: #ff6262; }
+    .game-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #11131873; text-align: center; }
+    .game-overlay[hidden] { display: none; }
+    .overlay-card { width: min(360px, 100%); padding: 23px; border: 1px solid #ffffff27; border-radius: 15px; background: #171a21eF; box-shadow: 0 12px 40px #0006; }
+    .overlay-emoji { display: block; margin-bottom: 7px; font-size: 32px; }
+    .overlay-title { margin: 0; font-size: 23px; letter-spacing: -.03em; }
+    .overlay-copy { margin: 8px 0 16px; color: #b6bbc5; font-size: 12px; line-height: 1.6; }
+    .primary-button { min-height: 43px; padding: 0 19px; border: 0; border-radius: 9px; background: var(--lime); color: #171a12; font-size: 12px; font-weight: 900; cursor: pointer; transition: transform .15s, filter .15s; }
+    .primary-button:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+    .game-controls { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 17px; border-top: 1px solid var(--line); }
+    .control-hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .control-hint strong { color: #e8e8e2; }
+    .touch-controls { display: flex; align-items: center; gap: 6px; }
+    .touch-button { display: grid; width: 39px; height: 38px; place-items: center; border: 1px solid #414653; border-radius: 9px; background: var(--panel-light); color: var(--text); font-size: 17px; cursor: pointer; touch-action: none; user-select: none; }
+    .touch-button:active, .touch-button.is-active { border-color: var(--lime); background: #343c26; color: var(--lime); }
+    .touch-button.jump { width: 68px; color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .07em; }
+    .is-fuel-game .touch-button { width: 54px; height: 50px; }
+    .is-fuel-game .touch-button.jump { width: 82px; }
+
+    .library-panel { padding: 17px; }
+    .library-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    .library-head h2 { margin: 0; font-size: 15px; }
+    .game-count { padding: 5px 8px; border: 1px solid #3b414d; border-radius: 20px; color: var(--muted); font-size: 10px; }
+    .game-list { display: grid; gap: 8px; }
+    .game-card { display: flex; width: 100%; min-height: 76px; align-items: center; gap: 12px; padding: 10px; border: 1px solid #303541; border-radius: 11px; background: #1c2028; color: var(--text); text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+    .game-card:hover { transform: translateY(-1px); border-color: #686e7c; }
+    .game-card[aria-pressed="true"] { border-color: var(--lime); background: #282d25; box-shadow: inset 3px 0 var(--lime); }
+    .game-art { display: grid; width: 46px; height: 46px; flex: 0 0 46px; place-items: center; border-radius: 9px; background: var(--game-color); font-size: 24px; }
+    .game-copy { min-width: 0; }
+    .game-copy strong { display: block; font-size: 12px; }
+    .game-copy small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .card-arrow { margin-left: auto; color: #777e8d; font-size: 19px; }
+    .library-tip { margin: 14px 0 0; padding: 11px; border-radius: 9px; background: #20232c; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .library-tip strong { color: var(--purple); }
+    .page-footer { display: flex; justify-content: space-between; gap: 15px; margin-top: 18px; color: #727887; font-size: 10px; }
+
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 13px; }
+      .library-panel { padding: 13px; }
+      .game-card { gap: 9px; padding: 8px; }
+      .game-art { width: 40px; height: 40px; flex-basis: 40px; }
+    }
+    @media (max-width: 680px) {
+      .page { width: calc(100% - 28px); padding-top: 17px; }
+      .topbar { margin-bottom: 24px; }
+      .top-note { display: none; }
+      .intro { margin-bottom: 18px; }
+      .intro-copy { max-width: 430px; font-size: 12px; }
+      .layout { grid-template-columns: 1fr; }
+      .game-topline { min-height: 55px; padding: 10px 13px; }
+      .game-controls { align-items: flex-start; flex-direction: column; padding: 11px 13px; }
+      .touch-controls { align-self: stretch; justify-content: center; }
+      .touch-button { width: 46px; height: 43px; }
+      .touch-button.jump { width: 95px; }
+      .library-panel { padding: 14px; }
+      .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .game-card { min-height: 74px; }
+      .game-art { width: 36px; height: 36px; flex-basis: 36px; font-size: 19px; }
+      .game-copy strong { font-size: 11px; }
+      .game-copy small { font-size: 9px; }
+      .page-footer { flex-direction: column; gap: 6px; }
+    }
+    @media (max-width: 390px) {
+      .game-list { grid-template-columns: 1fr; }
+      .game-controls { gap: 10px; }
+      .control-hint { font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Oyunluk ana sayfa">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-name">OYUN<span>LUK</span></span>
+      </a>
+      <span class="top-note">Kısa bir mola, bolca eğlence ✦</span>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Mini oyun salonuna hoş geldin</p>
+        <h1 id="page-title">Bir oyun seç.<br>Rekorunu kır.</h1>
+        <p class="intro-copy">Koş, zıpla, uç veya direksiyon başına geç. Ok tuşlarını ya da telefondaki oyun kontrollerini kullan.</p>
+      </section>
+
+      <div class="layout">
+        <section class="game-panel" aria-label="Oyun alanı">
+          <div class="game-topline">
+            <div class="game-title-wrap">
+              <span class="game-kicker">Şimdi oynuyorsun</span>
+              <h2 class="game-title" id="active-game-title">Dino Koşusu</h2>
+            </div>
+            <div class="score-box" aria-live="polite">
+              <span class="score-label">SKOR</span>
+              <span class="score" id="score">00000</span>
+            </div>
+          </div>
+          <div class="playfield">
+            <canvas id="game-canvas" width="960" height="360" aria-label="Engelleri aşmak için zıpla veya yön tuşlarıyla hareket et"></canvas>
+            <div class="fuel-display" id="fuel-display" role="meter" aria-label="Araç yakıtı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
+              <div class="fuel-caption"><span>YAKIT</span><span id="fuel-percent">100%</span></div>
+              <div class="fuel-track"><div class="fuel-fill" id="fuel-fill"></div></div>
+            </div>
+            <div class="game-overlay" id="game-overlay">
+              <div class="overlay-card">
+                <span class="overlay-emoji" id="overlay-emoji">🦖</span>
+                <h3 class="overlay-title" id="overlay-title">Hazır mısın?</h3>
+                <p class="overlay-copy" id="overlay-copy">Zıpla, engellerden kaç ve en yüksek skora ulaş. Oyun başlamak için bir tuşa basmanı bekliyor.</p>
+                <button class="primary-button" id="start-button" type="button">OYUNA BAŞLA</button>
+              </div>
+            </div>
+          </div>
+          <div class="game-controls">
+            <p class="control-hint" id="control-hint"><strong>Kontroller</strong> · ← → hareket · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat</p>
+            <div class="touch-controls" aria-label="Dokunmatik oyun kontrolleri">
+              <button class="touch-button" type="button" data-control="left" aria-label="Sola hareket et">←</button>
+              <button class="touch-button" type="button" data-control="down" aria-label="Eğil" id="down-control">↓</button>
+              <button class="touch-button jump" type="button" data-control="up" aria-label="Zıpla" id="up-control">ZIPLA ↑</button>
+              <button class="touch-button" type="button" data-control="right" aria-label="Sağa hareket et">→</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="library-panel" aria-labelledby="library-title">
+          <div class="library-head">
+            <h2 id="library-title">Oyun seç</h2>
+            <span class="game-count" id="game-count">04 OYUN</span>
+          </div>
+          <div class="game-list" id="game-list" aria-label="Oynanabilir oyunlar"></div>
+          <p class="library-tip"><strong>Nasıl oynanır?</strong><br>Bilgisayarda ok tuşlarını, telefonda ekrandaki yön düğmelerini kullan. Dino Koşusu'nda zıplamak için oyun alanına da dokunabilirsin.</p>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="page-footer">
+      <span>OYUNLUK ARCADE <span aria-hidden="true">✦</span> HER ZAMAN OYUNA HAZIR</span>
+      <span>Skorun bu cihazda saklanır.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const games = [
+        { id: "dino", title: "Dino Koşusu", description: "Kaktüsleri zıpla, pterodaktilin altından eğil.", emoji: "🦖", color: "#d7ff64", speed: 330, gravity: 1800, jump: 690, theme: "dino", mode: "runner" },
+        { id: "hopper", title: "Gökyüzü Pilotu", description: "Yukarı uç, aşağı süzülen engellerden kaç.", emoji: "✈️", color: "#a48aff", speed: 235, theme: "flight", mode: "flight" },
+        { id: "neon", title: "Neon Kaçış", description: "Dört yönde manevra yap, neon duvarlarından sıyrıl.", emoji: "🤖", color: "#ff9a62", speed: 360, theme: "neon", mode: "dodge" },
+        { id: "fuel-car", title: "Yakıt Rotası", description: "Benzin topla, trafikten kaç, depoyu boş bırakma.", emoji: "🚗", color: "#ff6868", speed: 285, theme: "fuel", mode: "fuel" }
+      ];
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("game-overlay");
+      const scoreElement = document.getElementById("score");
+      const startButton = document.getElementById("start-button");
+      const player = { x: 90, y: 0, width: 38, height: 46, velocityY: 0, grounded: true, sliding: false, slideTimer: 0 };
+      const groundY = 286;
+      const keys = new Set();
+      let activeGame = games[0];
+      let gameState = "ready";
+      let obstacles = [];
+      let particles = [];
+      let elapsed = 0;
+      let score = 0;
+      let bestScore = readBest(games[0].id);
+      let spawnTimer = 1.1;
+      let lastFrame = 0;
+      let worldOffset = 0;
+      let pauseWasRunning = false;
+      let runnerObstacleIndex = 0;
+      let vehicleObstacleIndex = 0;
+      let fuel = 100;
+      let vehicleSpeed = 0;
+
+      function readBest(id) {
+        try {
+          return Number(localStorage.getItem("oyunluk-best-" + id)) || 0;
+        } catch (error) {
+          console.warn("En iyi skor okunamadı:", error);
+          return 0;
+        }
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem("oyunluk-best-" + activeGame.id, String(bestScore));
+        } catch (error) {
+          console.warn("En iyi skor saklanamadı:", error);
+        }
+      }
+
+      function renderGameList() {
+        const list = document.getElementById("game-list");
+        list.textContent = "";
+        games.forEach(function (game) {
+          const button = document.createElement("button");
+          button.className = "game-card";
+          button.type = "button";
+          button.dataset.game = game.id;
+          button.setAttribute("aria-pressed", String(game.id === activeGame.id));
+          button.style.setProperty("--game-color", game.color);
+
+          const art = document.createElement("span");
+          art.className = "game-art";
+          art.setAttribute("aria-hidden", "true");
+          art.textContent = game.emoji;
+          const copy = document.createElement("span");
+          copy.className = "game-copy";
+          const title = document.createElement("strong");
+          title.textContent = game.title;
+          const description = document.createElement("small");
+          description.textContent = game.description;
+          copy.append(title, description);
+          const arrow = document.createElement("span");
+          arrow.className = "card-arrow";
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.textContent = "›";
+          button.append(art, copy, arrow);
+          button.addEventListener("click", function () { selectGame(game); });
+          list.appendChild(button);
+        });
+      }
+
+      function setOverlay(title, copy, buttonLabel, emoji) {
+        document.getElementById("overlay-title").textContent = title;
+        document.getElementById("overlay-copy").textContent = copy;
+        document.getElementById("start-button").textContent = buttonLabel;
+        document.getElementById("overlay-emoji").textContent = emoji;
+        overlay.hidden = false;
+      }
+
+      function updateScore() {
+        scoreElement.textContent = String(score).padStart(5, "0");
+      }
+
+      function updateFuelDisplay() {
+        const percentage = Math.max(0, Math.ceil(fuel));
+        const display = document.getElementById("fuel-display");
+        display.setAttribute("aria-valuenow", String(percentage));
+        document.getElementById("fuel-percent").textContent = percentage + "%";
+        const fill = document.getElementById("fuel-fill");
+        fill.style.width = percentage + "%";
+        fill.classList.toggle("is-low", percentage <= 25);
+      }
+
+      function resetGame() {
+        obstacles = [];
+        particles = [];
+        elapsed = 0;
+        score = 0;
+        fuel = 100;
+        vehicleSpeed = activeGame.speed;
+        spawnTimer = 1.05;
+        worldOffset = 0;
+        player.x = activeGame.mode === "flight" ? canvas.width / 2 - player.width / 2
+          : activeGame.mode === "dodge" ? 100
+            : activeGame.mode === "fuel" ? canvas.width / 2 - player.width / 2 : 90;
+        player.y = activeGame.mode === "flight" ? canvas.height - 105
+          : activeGame.mode === "dodge" ? canvas.height / 2 - player.height / 2
+            : activeGame.mode === "fuel" ? canvas.height - 94 : groundY - player.height;
+        player.velocityY = 0;
+        player.grounded = true;
+        player.sliding = false;
+        player.slideTimer = 0;
+        runnerObstacleIndex = 0;
+        vehicleObstacleIndex = 0;
+        updateScore();
+        updateFuelDisplay();
+      }
+
+      function selectGame(game) {
+        activeGame = game;
+        bestScore = readBest(game.id);
+        document.getElementById("game-count").textContent = String(games.length).padStart(2, "0") + " OYUN";
+        document.getElementById("active-game-title").textContent = game.title;
+        document.querySelectorAll(".game-card").forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button.dataset.game === game.id));
+        });
+        const flight = game.mode === "flight";
+        const dodge = game.mode === "dodge";
+        const fuelRun = game.mode === "fuel";
+        document.body.classList.toggle("is-fuel-game", fuelRun);
+        document.getElementById("control-hint").innerHTML = flight
+          ? "<strong>Kontroller</strong> · ← → yana uç · ↑ ↓ yüksel / alçal · <strong>ESC</strong> duraklat"
+          : dodge
+            ? "<strong>Kontroller</strong> · ← → yana kaç · ↑ ↓ yüksel / alçal · <strong>ESC</strong> duraklat"
+            : fuelRun
+              ? "<strong>Kontroller</strong> · ← → direksiyon · ↑ gaz · ↓ fren · <strong>ESC</strong> duraklat"
+              : "<strong>Kontroller</strong> · ← → hareket · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat";
+        document.getElementById("up-control").textContent = fuelRun ? "GAZ ↑" : flight || dodge ? "YUKARI ↑" : "ZIPLA ↑";
+        document.getElementById("up-control").setAttribute("aria-label", fuelRun ? "Gaza bas" : flight || dodge ? "Yukarı hareket et" : "Zıpla");
+        document.getElementById("down-control").textContent = fuelRun ? "FREN ↓" : "↓";
+        document.getElementById("down-control").setAttribute("aria-label", fuelRun ? "Fren yap" : flight || dodge ? "Aşağı hareket et" : "Eğil");
+        document.getElementById("game-canvas").setAttribute("aria-label", flight
+          ? "Uçağı yön tuşlarıyla hareket ettirip yukarıdan aşağı gelen engellerden kaç"
+          : dodge
+            ? "Robotu dört yönde hareket ettirip neon bariyerlerden kaç"
+            : fuelRun
+              ? "Arabayı yön tuşlarıyla sür, benzin topla ve trafikten kaç"
+              : "Karışık engelleri zıplayarak ve eğilerek aş");
+        document.getElementById("fuel-display").hidden = !fuelRun;
+        resetGame();
+        gameState = "ready";
+        const instructions = flight
+          ? "Uçağını yön tuşlarıyla dört yönde uçur. Engeller yukarıdan aşağı süzülüyor; aralarından geçip rekorunu kır."
+          : dodge
+            ? "Robotunu dört yönde hareket ettir. Neon duvarlarındaki boşluklardan geç ve gelen enerji kürelerinden kaç."
+            : fuelRun
+              ? "Araban otomatik ilerler. Sağa sola yönel, benzin bidonlarını topla; gaz hızlandırır ama yakıtı daha hızlı tüketir."
+              : "Engel sırasına dikkat et: alçak engellerin üzerinden zıpla, havadaki engellerin altından eğil.";
+        setOverlay("Hazır mısın?", instructions, "OYUNA BAŞLA", game.emoji);
+        drawScene();
+      }
+
+      function startGame() {
+        if (gameState === "running") return;
+        if (gameState === "paused") {
+          gameState = "running";
+          overlay.hidden = true;
+          return;
+        }
+        resetGame();
+        gameState = "running";
+        overlay.hidden = true;
+      }
+
+      function endGame(reason) {
+        gameState = "over";
+        if (score > bestScore) {
+          bestScore = score;
+          saveBest();
+          setOverlay("Yeni rekor! ✨", (reason ? reason + " " : "") + "Harika oynadın! " + score + " puan topladın. Bir tur daha deneyip rekorunu yenile.", "TEKRAR OYNA", activeGame.emoji);
+        } else {
+          setOverlay(reason || "Oyun bitti!", "Skorun " + score + ". En iyi skorun " + bestScore + ". Bir tur daha oynayalım mı?", "TEKRAR OYNA", activeGame.emoji);
+        }
+      }
+
+      function jump() {
+        if (activeGame.mode !== "runner") {
+          if (gameState !== "running") startGame();
+          return;
+        }
+        if (gameState !== "running") {
+          startGame();
+        }
+        if (player.grounded) {
+          player.velocityY = -activeGame.jump;
+          player.grounded = false;
+          player.sliding = false;
+          burst(player.x + 15, groundY - 5, activeGame.color, 5);
+        }
+      }
+
+      function movePlayer(direction) {
+        if (gameState !== "running") return;
+        player.x = Math.max(38, Math.min(205, player.x + direction * 34));
+      }
+
+      function setSliding(value) {
+        if (!value) {
+          player.sliding = false;
+          return;
+        }
+        if (gameState === "running" && player.grounded) {
+          player.sliding = true;
+          player.slideTimer = 0.26;
+        }
+      }
+
+      function burst(x, y, color, count) {
+        for (let i = 0; i < count; i += 1) {
+          particles.push({ x: x, y: y, vx: -35 - Math.random() * 110, vy: -25 - Math.random() * 85, life: .35 + Math.random() * .25, color: color });
+        }
+      }
+
+      function spawnObstacle() {
+        if (activeGame.mode === "flight") {
+          if (Math.random() < .28) {
+            const gapWidth = 115;
+            const gapX = 70 + Math.random() * (canvas.width - gapWidth - 140);
+            obstacles.push({ type: "beam", x: 0, y: -26, width: canvas.width, height: 18, gapX: gapX, gapWidth: gapWidth, color: activeGame.color });
+          } else {
+            const size = 30 + Math.random() * 28;
+            obstacles.push({
+              type: "asteroid",
+              x: 35 + Math.random() * (canvas.width - size - 70),
+              y: -size - 5,
+              width: size,
+              height: size,
+              color: activeGame.color,
+              rotation: Math.random() * Math.PI
+            });
+          }
+          spawnTimer = Math.max(.62, 1.12 - elapsed / 115) + Math.random() * .34;
+          return;
+        }
+
+        if (activeGame.mode === "dodge") {
+          if (Math.random() < .38) {
+            const gapHeight = 118;
+            const gapY = 48 + Math.random() * (canvas.height - gapHeight - 96);
+            obstacles.push({ type: "gate", x: canvas.width + 20, y: 0, width: 30, height: canvas.height, gapY: gapY, gapHeight: gapHeight, color: activeGame.color });
+          } else {
+            const size = 28 + Math.random() * 28;
+            obstacles.push({
+              type: "dodgeAsteroid",
+              x: canvas.width + 20,
+              y: 18 + Math.random() * (canvas.height - size - 36),
+              width: size,
+              height: size,
+              color: activeGame.color,
+              rotation: Math.random() * Math.PI
+            });
+          }
+          spawnTimer = Math.max(.72, 1.2 - elapsed / 140) + Math.random() * .42;
+          return;
+        }
+
+        if (activeGame.mode === "fuel") {
+          const firstFuel = vehicleObstacleIndex === 0;
+          const laneX = firstFuel ? 460 : [215, 460, 705][Math.floor(Math.random() * 3)];
+          vehicleObstacleIndex += 1;
+          if (firstFuel || Math.random() < .38) {
+            obstacles.push({ type: "fuel", x: laneX + 8, y: -46, width: 30, height: 40, color: "#d7ff64" });
+          } else {
+            obstacles.push({ type: "traffic", x: laneX, y: -54, width: 48, height: 52, color: "#ff6868" });
+          }
+          spawnTimer = Math.max(.82, 1.28 - elapsed / 130) + Math.random() * .45;
+          return;
+        }
+
+        const duck = runnerObstacleIndex % 2 === 1;
+        runnerObstacleIndex += 1;
+        const width = duck ? 54 : 25 + Math.random() * 18;
+        const height = duck ? 22 : 36 + Math.random() * 39;
+        obstacles.push({
+          type: duck ? "duck" : "jump",
+          x: canvas.width + 20,
+          width: width,
+          height: height,
+          y: duck ? groundY - 58 : groundY - height,
+          color: activeGame.color
+        });
+        spawnTimer = Math.max(.88, 1.58 - elapsed / 100) + Math.random() * .35;
+      }
+
+      function update(delta) {
+        if (gameState !== "running") return;
+        elapsed += delta;
+        score = Math.floor(elapsed * 10);
+        updateScore();
+        const accelerating = activeGame.mode === "fuel" && (keys.has("ArrowUp") || keys.has("w"));
+        const braking = activeGame.mode === "fuel" && (keys.has("ArrowDown") || keys.has("s"));
+        vehicleSpeed = activeGame.mode === "fuel"
+          ? activeGame.speed * (accelerating ? 1.35 : braking ? .62 : 1) + Math.min(110, elapsed * 1.2)
+          : activeGame.speed;
+        const speed = activeGame.mode === "fuel" ? vehicleSpeed : activeGame.speed + Math.min(180, elapsed * 2.6);
+        worldOffset = (worldOffset + speed * delta) % (activeGame.mode === "fuel" ? 100 : 80);
+
+        if (activeGame.mode === "fuel") {
+          if (keys.has("ArrowLeft") || keys.has("a")) player.x -= 340 * delta;
+          if (keys.has("ArrowRight") || keys.has("d")) player.x += 340 * delta;
+          player.x = Math.max(168, Math.min(754, player.x));
+          fuel = Math.max(0, fuel - delta * (accelerating ? 9 : braking ? 3.5 : 5.5));
+          updateFuelDisplay();
+          if (fuel <= 0) {
+            endGame("Benzin bitti!");
+            return;
+          }
+        }
+
+        if (activeGame.mode === "flight" || activeGame.mode === "dodge") {
+          const movement = 290 * delta;
+          if (keys.has("ArrowLeft") || keys.has("a")) player.x -= movement;
+          if (keys.has("ArrowRight") || keys.has("d")) player.x += movement;
+          if (keys.has("ArrowUp") || keys.has("w")) player.y -= movement;
+          if (keys.has("ArrowDown") || keys.has("s")) player.y += movement;
+          player.x = Math.max(12, Math.min(canvas.width - player.width - 12, player.x));
+          player.y = Math.max(12, Math.min(canvas.height - player.height - 12, player.y));
+        } else if (activeGame.mode === "runner") {
+          if (keys.has("ArrowLeft") || keys.has("a")) player.x = Math.max(38, player.x - 240 * delta);
+          if (keys.has("ArrowRight") || keys.has("d")) player.x = Math.min(205, player.x + 240 * delta);
+          if (keys.has("ArrowDown") || keys.has("s")) setSliding(true);
+
+          player.velocityY += activeGame.gravity * delta;
+          player.y += player.velocityY * delta;
+          if (player.y + player.height >= groundY) {
+            player.y = groundY - player.height;
+            player.velocityY = 0;
+            player.grounded = true;
+          }
+          if (player.slideTimer > 0) {
+            player.slideTimer -= delta;
+            if (player.slideTimer <= 0 && !keys.has("ArrowDown") && !keys.has("s")) player.sliding = false;
+          }
+        }
+
+        spawnTimer -= delta;
+        if (spawnTimer <= 0) spawnObstacle();
+        if (activeGame.mode !== "runner") {
+          const obstacleSpeed = speed + Math.min(150, elapsed * 1.4);
+          if (activeGame.mode === "flight" || activeGame.mode === "fuel") {
+            obstacles.forEach(function (obstacle) { obstacle.y += obstacleSpeed * delta; });
+            obstacles = obstacles.filter(function (obstacle) { return obstacle.y < canvas.height + 35; });
+          } else {
+            obstacles.forEach(function (obstacle) { obstacle.x -= obstacleSpeed * delta; });
+            obstacles = obstacles.filter(function (obstacle) { return obstacle.x + obstacle.width > -35; });
+          }
+        } else {
+          obstacles.forEach(function (obstacle) { obstacle.x -= speed * delta; });
+          obstacles = obstacles.filter(function (obstacle) { return obstacle.x + obstacle.width > -10; });
+        }
+
+        const playerHeight = activeGame.mode !== "runner" || !player.sliding ? player.height : 25;
+        const playerWidth = activeGame.mode === "fuel" ? 52 : activeGame.mode !== "runner" ? 43 : player.width;
+        const playerTop = activeGame.mode !== "runner" || !player.sliding
+          ? player.y
+          : player.y + (player.height - playerHeight);
+        const playerLeft = activeGame.mode === "fuel" ? player.x - 7
+          : activeGame.mode !== "runner" ? player.x + 3 : player.x + 6;
+        for (let index = obstacles.length - 1; index >= 0; index -= 1) {
+          const obstacle = obstacles[index];
+          const overlapsY = playerTop + playerHeight - 4 > obstacle.y && playerTop + 4 < obstacle.y + obstacle.height;
+          const overlapsX = playerLeft + playerWidth - 6 > obstacle.x && playerLeft + 6 < obstacle.x + obstacle.width;
+          const hitsFlightBeam = activeGame.mode === "flight" && obstacle.type === "beam" && overlapsY &&
+            ((playerLeft + playerWidth - 6 > 0 && playerLeft + 6 < obstacle.gapX) ||
+              (playerLeft + playerWidth - 6 > obstacle.gapX + obstacle.gapWidth && playerLeft + 6 < canvas.width));
+          const hitsDodgeGate = activeGame.mode === "dodge" && obstacle.type === "gate" && overlapsX &&
+            (playerTop + playerHeight - 4 > 0 && playerTop + 4 < obstacle.gapY ||
+              playerTop + playerHeight - 4 > obstacle.gapY + obstacle.gapHeight && playerTop + 4 < obstacle.height);
+          if (activeGame.mode === "fuel" && obstacle.type === "fuel" && overlapsX && overlapsY) {
+            fuel = Math.min(100, fuel + 32);
+            score += 50;
+            updateScore();
+            updateFuelDisplay();
+            burst(player.x + player.width / 2, player.y + 10, obstacle.color, 9);
+            obstacles.splice(index, 1);
+            continue;
+          }
+          const collides = activeGame.mode === "flight"
+            ? obstacle.type === "beam" ? hitsFlightBeam : overlapsX && overlapsY
+            : activeGame.mode === "dodge"
+              ? obstacle.type === "gate" ? hitsDodgeGate : overlapsX && overlapsY
+              : overlapsX && overlapsY;
+          if (collides) {
+            endGame(activeGame.mode === "fuel" ? "Trafiğe çarptın!" : null);
+            break;
+          }
+        }
+
+        particles.forEach(function (particle) {
+          particle.x += particle.vx * delta;
+          particle.y += particle.vy * delta;
+          particle.life -= delta;
+        });
+        particles = particles.filter(function (particle) { return particle.life > 0; });
+      }
+
+      function drawScene() {
+        if (activeGame.mode === "flight") {
+          drawFlightScene();
+          return;
+        }
+        if (activeGame.mode === "dodge") {
+          drawDodgeScene();
+          return;
+        }
+        if (activeGame.mode === "fuel") {
+          drawFuelScene();
+          return;
+        }
+        const width = canvas.width;
+        const height = canvas.height;
+        const palette = activeGame.theme === "space"
+          ? { sky: "#17142b", hill: "#292044", ground: "#715de2", detail: "#c5b8ff" }
+          : activeGame.theme === "neon"
+            ? { sky: "#21152b", hill: "#38213e", ground: "#ff765f", detail: "#ffc18b" }
+            : { sky: "#1d2730", hill: "#263c3a", ground: "#d7ff64", detail: "#e5f4c2" };
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = palette.sky;
+        ctx.fillRect(0, 0, width, height);
+
+        if (activeGame.theme === "space") {
+          ctx.fillStyle = "#fff";
+          for (let i = 0; i < 38; i += 1) {
+            const x = (i * 173 + 45) % width;
+            const y = (i * 61 + 23) % 205;
+            ctx.globalAlpha = .35 + ((i % 3) * .2);
+            ctx.fillRect(x, y, i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 3 : 2);
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = .07;
+          ctx.beginPath();
+          ctx.arc(790, 79, 45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = palette.hill;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        for (let x = 0; x <= width + 60; x += 60) {
+          const y = groundY - 25 - Math.sin((x + worldOffset * .45) / 135) * 13;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(width, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = palette.ground;
+        ctx.fillRect(0, groundY, width, height - groundY);
+        ctx.globalAlpha = .44;
+        ctx.fillStyle = palette.detail;
+        for (let x = -worldOffset; x < width; x += 80) {
+          ctx.fillRect(x, groundY + 27, 38, 4);
+          ctx.fillRect(x + 24, groundY + 49, 18, 3);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#171a21";
+        ctx.fillRect(0, groundY - 3, width, 3);
+
+        obstacles.forEach(function (obstacle) { drawObstacle(obstacle, palette); });
+        drawPlayer();
+        particles.forEach(function (particle) {
+          ctx.globalAlpha = Math.max(0, particle.life * 2);
+          ctx.fillStyle = particle.color;
+          ctx.fillRect(particle.x, particle.y, 5, 5);
+        });
+        ctx.globalAlpha = 1;
+
+        if (gameState === "ready") {
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = .8;
+          ctx.font = "bold 13px Trebuchet MS, sans-serif";
+          ctx.fillText("ZIPLA VE EĞİL!", 31, 33);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawFlightScene() {
+        const width = canvas.width;
+        const height = canvas.height;
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, "#11152d");
+        sky.addColorStop(1, "#27204a");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < 54; i += 1) {
+          const x = (i * 173 + 45) % width;
+          const baseY = (i * 71 + 17) % height;
+          const y = (baseY + worldOffset * (i % 3 + 1) * .32) % height;
+          ctx.globalAlpha = .3 + (i % 4) * .15;
+          ctx.fillStyle = "#eeeaff";
+          ctx.fillRect(x, y, i % 6 === 0 ? 3 : 2, i % 6 === 0 ? 7 : 3);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.globalAlpha = .16;
+        ctx.strokeStyle = "#b9aaff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(width * .32, 0);
+        ctx.lineTo(width * .32, height);
+        ctx.moveTo(width * .68, 0);
+        ctx.lineTo(width * .68, height);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        obstacles.forEach(drawFlightObstacle);
+        drawPlane();
+        if (gameState === "ready") {
+          ctx.fillStyle = "#f4efff";
+          ctx.font = "bold 13px Trebuchet MS, sans-serif";
+          ctx.fillText("↑ YÜKSEL · ↓ ALÇAL · ← → MANEVRA", 24, 30);
+        }
+      }
+
+      function drawFlightObstacle(obstacle) {
+        if (obstacle.type === "beam") {
+          ctx.save();
+          ctx.shadowColor = obstacle.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = obstacle.color;
+          ctx.fillRect(0, obstacle.y, obstacle.gapX, obstacle.height);
+          ctx.fillRect(obstacle.gapX + obstacle.gapWidth, obstacle.y, canvas.width, obstacle.height);
+          ctx.restore();
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(obstacle.gapX + 8, obstacle.y + 7, obstacle.gapWidth - 16, 3);
+          return;
+        }
+        ctx.save();
+        ctx.translate(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2);
+        ctx.rotate(obstacle.rotation);
+        ctx.fillStyle = "#b67d69";
+        ctx.strokeStyle = obstacle.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-obstacle.width * .48, -obstacle.height * .18);
+        ctx.lineTo(-obstacle.width * .22, -obstacle.height * .48);
+        ctx.lineTo(obstacle.width * .15, -obstacle.height * .42);
+        ctx.lineTo(obstacle.width * .48, -obstacle.height * .09);
+        ctx.lineTo(obstacle.width * .39, obstacle.height * .31);
+        ctx.lineTo(obstacle.width * .04, obstacle.height * .48);
+        ctx.lineTo(-obstacle.width * .38, obstacle.height * .28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f6ba9d";
+        ctx.fillRect(-5, -4, 8, 6);
+        ctx.restore();
+      }
+
+      function drawPlane() {
+        const centerX = player.x + player.width / 2;
+        const centerY = player.y + player.height / 2;
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.shadowColor = activeGame.color;
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = activeGame.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -25);
+        ctx.lineTo(9, -3);
+        ctx.lineTo(25, 8);
+        ctx.lineTo(23, 14);
+        ctx.lineTo(7, 10);
+        ctx.lineTo(5, 21);
+        ctx.lineTo(11, 25);
+        ctx.lineTo(11, 29);
+        ctx.lineTo(0, 25);
+        ctx.lineTo(-11, 29);
+        ctx.lineTo(-11, 25);
+        ctx.lineTo(-5, 21);
+        ctx.lineTo(-7, 10);
+        ctx.lineTo(-23, 14);
+        ctx.lineTo(-25, 8);
+        ctx.lineTo(-9, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#27204a";
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 4, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffca77";
+        ctx.fillRect(-3, 26, 6, 8 + Math.sin(elapsed * 18) * 3);
+        ctx.restore();
+      }
+
+      function drawDodgeScene() {
+        const width = canvas.width;
+        const height = canvas.height;
+        ctx.fillStyle = "#1a1226";
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = "#ff9a62";
+        ctx.globalAlpha = .12;
+        ctx.beginPath();
+        ctx.arc(width * .78, height * .38, 135, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = "#ff9a62";
+        ctx.globalAlpha = .16;
+        ctx.lineWidth = 1;
+        for (let x = -worldOffset; x < width; x += 48) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 20; y < height; y += 48) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        obstacles.forEach(function (obstacle) {
+          if (obstacle.type === "gate") {
+            ctx.save();
+            ctx.shadowColor = obstacle.color;
+            ctx.shadowBlur = 16;
+            ctx.fillStyle = obstacle.color;
+            ctx.fillRect(obstacle.x, 0, obstacle.width, obstacle.gapY);
+            ctx.fillRect(obstacle.x, obstacle.gapY + obstacle.gapHeight, obstacle.width, height);
+            ctx.restore();
+            ctx.fillStyle = "#fff1e5";
+            ctx.fillRect(obstacle.x + 10, obstacle.gapY + 10, 4, obstacle.gapHeight - 20);
+          } else {
+            drawFlightObstacle(obstacle);
+          }
+        });
+        drawDodgeBot();
+        if (gameState === "ready") {
+          ctx.fillStyle = "#fff2e9";
+          ctx.font = "bold 13px Trebuchet MS, sans-serif";
+          ctx.fillText("DÖRT YÖNDE MANEVRA YAP!", 24, 30);
+        }
+      }
+
+      function drawDodgeBot() {
+        const x = player.x;
+        const y = player.y;
+        ctx.save();
+        ctx.shadowColor = activeGame.color;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = activeGame.color;
+        ctx.beginPath();
+        ctx.roundRect(x + 4, y + 3, 32, 38, 9);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#281923";
+        ctx.fillRect(x + 10, y + 14, 20, 7);
+        ctx.fillStyle = "#fff4db";
+        ctx.fillRect(x + 13, y + 16, 4, 3);
+        ctx.fillRect(x + 23, y + 16, 4, 3);
+        ctx.fillStyle = activeGame.color;
+        ctx.fillRect(x + 13, y, 4, 6);
+        ctx.fillRect(x + 23, y, 4, 6);
+        ctx.fillRect(x + 8, y + 40, 8, 5);
+        ctx.fillRect(x + 25, y + 40, 8, 5);
+        ctx.restore();
+      }
+
+      function drawFuelScene() {
+        const width = canvas.width;
+        const height = canvas.height;
+        ctx.fillStyle = "#294838";
+        ctx.fillRect(0, 0, width, height);
+        for (let x = -worldOffset * .7; x < width; x += 125) {
+          ctx.fillStyle = "#385f43";
+          ctx.fillRect(x, 0, 57, height);
+          ctx.fillStyle = "#456c4b";
+          ctx.fillRect(x + 65, 0, 8, height);
+        }
+
+        ctx.fillStyle = "#343943";
+        ctx.fillRect(120, 0, 720, height);
+        ctx.fillStyle = "#e9e1bc";
+        ctx.fillRect(133, 0, 5, height);
+        ctx.fillRect(822, 0, 5, height);
+        ctx.fillStyle = "#b5b5ac";
+        for (const laneX of [360, 600]) {
+          for (let y = -worldOffset; y < height; y += 86) {
+            ctx.fillRect(laneX - 3, y, 6, 43);
+          }
+        }
+
+        obstacles.forEach(function (obstacle) {
+          if (obstacle.type === "fuel") {
+            const x = obstacle.x;
+            const y = obstacle.y;
+            ctx.save();
+            ctx.shadowColor = obstacle.color;
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = obstacle.color;
+            ctx.fillRect(x + 7, y + 6, 20, 32);
+            ctx.fillRect(x + 11, y + 1, 12, 7);
+            ctx.fillRect(x + 24, y + 12, 7, 11);
+            ctx.restore();
+            ctx.fillStyle = "#26301d";
+            ctx.fillRect(x + 11, y + 18, 12, 4);
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(x + 14, y + 11, 6, 4);
+          } else {
+            drawRoadCar(obstacle.x, obstacle.y, obstacle.color, false);
+          }
+        });
+        drawRoadCar(player.x - 7, player.y, activeGame.color, true);
+
+        if (gameState === "ready") {
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 13px Trebuchet MS, sans-serif";
+          ctx.fillText("BENZİN TOPLA · TRAFİKTEN KAÇ", 24, height - 19);
+        }
+      }
+
+      function drawRoadCar(x, y, color, isPlayer) {
+        ctx.save();
+        if (isPlayer) {
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 13;
+        }
+        ctx.fillStyle = "#17191d";
+        ctx.fillRect(x + 1, y + 7, 7, 13);
+        ctx.fillRect(x + 44, y + 7, 7, 13);
+        ctx.fillRect(x + 1, y + 30, 7, 13);
+        ctx.fillRect(x + 44, y + 30, 7, 13);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x + 5, y, 42, 48, 9);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = isPlayer ? "#dff7ff" : "#ffd5c1";
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y + 9, 28, 14, 5);
+        ctx.fill();
+        ctx.fillStyle = "#26303a";
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y + 26, 28, 10, 4);
+        ctx.fill();
+        ctx.fillStyle = "#ffe786";
+        ctx.fillRect(x + 9, y + 3, 7, 3);
+        ctx.fillRect(x + 36, y + 3, 7, 3);
+        ctx.restore();
+      }
+
+      function drawObstacle(obstacle, palette) {
+        ctx.fillStyle = obstacle.color;
+        if (obstacle.type === "duck" && activeGame.theme === "dino") {
+          const center = obstacle.x + obstacle.width / 2;
+          ctx.fillRect(center - 18, obstacle.y + 8, 36, 8);
+          ctx.fillRect(center + 10, obstacle.y + 4, 17, 7);
+          ctx.fillRect(center + 21, obstacle.y + 6, 8, 4);
+          ctx.fillRect(center - 5, obstacle.y + 10, 7, 10);
+          ctx.fillRect(center - 24, obstacle.y + 3, 10, 5);
+          ctx.fillRect(center - 30, obstacle.y, 13, 4);
+          return;
+        }
+        if (activeGame.theme === "dino") {
+          ctx.fillRect(obstacle.x + 8, obstacle.y, 15, obstacle.height);
+          ctx.fillRect(obstacle.x, obstacle.y + 15, 11, 6);
+          ctx.fillRect(obstacle.x + obstacle.width - 4, obstacle.y + 27, 9, 6);
+          ctx.fillRect(obstacle.x + 5, obstacle.y + obstacle.height - 4, obstacle.width + 4, 4);
+        } else if (activeGame.theme === "space") {
+          ctx.beginPath();
+          ctx.moveTo(obstacle.x + obstacle.width / 2, obstacle.y);
+          ctx.lineTo(obstacle.x + obstacle.width, obstacle.y + obstacle.height * .45);
+          ctx.lineTo(obstacle.x + obstacle.width * .76, obstacle.y + obstacle.height);
+          ctx.lineTo(obstacle.x + obstacle.width * .18, obstacle.y + obstacle.height * .88);
+          ctx.lineTo(obstacle.x, obstacle.y + obstacle.height * .28);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.shadowColor = palette.ground;
+          ctx.shadowBlur = 12;
+          ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#fff0d9";
+          ctx.fillRect(obstacle.x + 5, obstacle.y + 5, Math.max(5, obstacle.width - 10), 3);
+        }
+      }
+
+      function drawPlayer() {
+        const x = player.x;
+        const y = player.y + (player.sliding ? 15 : 0);
+        const h = player.sliding ? 29 : player.height;
+        const color = activeGame.color;
+        ctx.fillStyle = color;
+        ctx.fillRect(x + 5, y + 8, 25, h - 10);
+        ctx.fillRect(x + 18, y, 19, 20);
+        ctx.fillRect(x + 29, y + 13, 10, 7);
+        ctx.fillStyle = "#161821";
+        ctx.fillRect(x + 29, y + 5, 3, 3);
+        ctx.fillRect(x + 3, y + h - 5, 11, 5);
+        ctx.fillRect(x + 21, y + h - 5, 11, 5);
+        if (!player.sliding && player.grounded && gameState === "running" && Math.floor(elapsed * 12) % 2 === 0) {
+          ctx.fillStyle = "#161821";
+          ctx.fillRect(x + 7, y + h - 1, 5, 4);
+          ctx.fillRect(x + 24, y + h - 1, 5, 4);
+        }
+      }
+
+      function frame(time) {
+        const delta = lastFrame ? Math.min((time - lastFrame) / 1000, .04) : 0;
+        lastFrame = time;
+        update(delta);
+        drawScene();
+        requestAnimationFrame(frame);
+      }
+
+      startButton.addEventListener("click", startGame);
+      canvas.addEventListener("pointerdown", function (event) {
+        event.preventDefault();
+        jump();
+      });
+
+      document.querySelectorAll(".touch-button").forEach(function (button) {
+        const control = button.dataset.control;
+        button.addEventListener("pointerdown", function (event) {
+          event.preventDefault();
+          button.classList.add("is-active");
+          if (activeGame.mode === "fuel") {
+            if (gameState !== "running") startGame();
+            const keyForControl = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[control];
+            keys.add(keyForControl);
+          } else if (activeGame.mode !== "runner") {
+            if (gameState !== "running") startGame();
+            if (control === "left") player.x = Math.max(12, player.x - 38);
+            if (control === "right") player.x = Math.min(canvas.width - player.width - 12, player.x + 38);
+            if (control === "up") player.y = Math.max(12, player.y - 38);
+            if (control === "down") player.y = Math.min(canvas.height - player.height - 12, player.y + 38);
+          } else {
+            if (control === "up") jump();
+            if (control === "left") movePlayer(-1);
+            if (control === "right") movePlayer(1);
+            if (control === "down") setSliding(true);
+          }
+          if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+        });
+        function release() {
+          button.classList.remove("is-active");
+          if (activeGame.mode === "fuel") {
+            const keyForControl = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[control];
+            keys.delete(keyForControl);
+          } else if (control === "down") {
+            setSliding(false);
+          }
+        }
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("lostpointercapture", release);
+      });
+
+      window.addEventListener("keydown", function (event) {
+        const key = event.key;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(key)) event.preventDefault();
+        if (key === "Escape") {
+          if (gameState === "running") {
+            gameState = "paused";
+            pauseWasRunning = true;
+            setOverlay("Mola verdik", "Hazır olduğunda kaldığın yerden devam et.", "DEVAM ET", "⏸️");
+          } else if (gameState === "paused" && pauseWasRunning) {
+            gameState = "running";
+            overlay.hidden = true;
+          }
+          return;
+        }
+        if (activeGame.mode !== "runner") {
+          if (gameState !== "running") startGame();
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) keys.add(key);
+          else if (["w", "a", "s", "d"].includes(key.toLowerCase())) keys.add(key.toLowerCase());
+          return;
+        }
+        if (key === "ArrowUp" || key === " " || key.toLowerCase() === "w") {
+          if (!event.repeat) jump();
+        } else if (key === "ArrowDown" || key.toLowerCase() === "s") {
+          keys.add(key === "ArrowDown" ? "ArrowDown" : "s");
+          setSliding(true);
+        } else if (key === "ArrowLeft" || key.toLowerCase() === "a") {
+          keys.add(key === "ArrowLeft" ? "ArrowLeft" : "a");
+        } else if (key === "ArrowRight" || key.toLowerCase() === "d") {
+          keys.add(key === "ArrowRight" ? "ArrowRight" : "d");
+        }
+      });
+      window.addEventListener("keyup", function (event) {
+        keys.delete(event.key);
+        keys.delete(event.key.toLowerCase());
+        if (event.key === "ArrowDown" || event.key.toLowerCase() === "s") setSliding(false);
+      });
+      window.addEventListener("blur", function () { keys.clear(); setSliding(false); });
+
+      renderGameList();
+      resetGame();
+      drawScene();
+      requestAnimationFrame(frame);
+    }());
+  </script>
+</body>
+</html>

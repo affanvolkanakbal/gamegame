@@ -1,0 +1,43 @@
+name: Refresh approved news feeds
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-news-feeds
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install RSS parser
+        run: python -m pip install -r requirements.txt
+
+      - name: Fetch permitted headlines
+        run: python scripts/fetch_news.py
+
+      - name: Commit changed feed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news.json
+          if git diff --cached --quiet; then
+            echo "News data is unchanged."
+          else
+            git commit -m "Refresh approved news feed data"
+            git push
+          fi
