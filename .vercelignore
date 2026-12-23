@@ -1,0 +1,7 @@
+.github/
+data/
+scripts/
+server/
+news_sources.json
+requirements.txt
+README.md

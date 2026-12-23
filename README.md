@@ -12,6 +12,14 @@ dotnet run --project .\server\Teletext.Sports.Server.csproj
 
 Gameplay runs in the browser and does not require an API key.
 
+## Vercel deployment
+
+The arcade is a self-contained static page in the repository root. Import the repository into Vercel with the root directory set to `./`, choose **Other** as the framework preset, leave the build and install commands empty, and set the output directory to `.`. No environment variables or build step are needed for the arcade.
+
+The `.vercelignore` file excludes the legacy .NET server and RSS automation, which are not used by the arcade page.
+
+To use a custom domain, add it to the Vercel project under **Settings → Domains**. DNS pointing to Vercel does not by itself attach the domain to the project; Vercel must show the domain as configured for that project.
+
 ## Legacy news feed automation
 
 The RSS generator and sports API are retained from the previous site and are not displayed in the current arcade. `news_sources.json` starts empty intentionally. The feed generator uses RSS metadata only; it does not fetch article pages or copy full text.
