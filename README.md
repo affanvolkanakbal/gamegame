@@ -1,6 +1,6 @@
-# OYUNLUK — Mini oyun salonu
+# GameGame — Mini oyun salonu
 
-OYUNLUK is a browser-based arcade with keyboard and touch controls. Choose between four games: jump and duck through Dino Koşusu, dodge neon gates in Neon Kaçış, fly through falling hazards in Gökyüzü Pilotu, or steer Yakıt Rotası while collecting fuel and avoiding traffic.
+GameGame is a browser-based arcade with keyboard and touch controls. Choose between four games: jump and duck through Dino Koşusu, dodge neon gates in Neon Kaçış, fly through falling hazards in Gökyüzü Pilotu, or steer Yakıt Rotası while collecting fuel and avoiding traffic.
 
 ## Local website
 

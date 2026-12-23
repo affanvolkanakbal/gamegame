@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111318">
-  <meta name="description" content="Bir oyun seç, ekrana dokun ya da ok tuşlarına bas ve rekorunu kır.">
-  <title>OYUNLUK — Mini oyunlar, kocaman eğlence</title>
+  <meta name="description" content="GameGame'de mini oyunlar seç, oyna ve rekorunu kır.">
+  <title>GameGame — Mini oyunlar, kocaman eğlence</title>
   <style>
     :root {
       color-scheme: dark;
@@ -39,9 +39,10 @@
     .page { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 27px 0 42px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
     .brand { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
-    .brand-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: var(--lime); color: #141610; font-size: 23px; transform: rotate(-5deg); }
-    .brand-name { font-size: 18px; font-weight: 900; letter-spacing: .12em; }
-    .brand-name span { color: var(--lime); }
+    .brand-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: linear-gradient(135deg, var(--lime), var(--orange)); color: #141610; font-size: 23px; font-weight: 900; transform: rotate(-5deg); }
+    .brand-name { display: flex; font-size: 20px; font-weight: 900; letter-spacing: -.04em; }
+    .brand-word:first-child { color: var(--lime); }
+    .brand-word:last-child { color: var(--purple); }
     .top-note { color: var(--muted); font-size: 12px; }
 
     .intro { margin-bottom: 23px; }
@@ -109,28 +110,48 @@
       .game-art { width: 40px; height: 40px; flex-basis: 40px; }
     }
     @media (max-width: 680px) {
-      .page { width: calc(100% - 28px); padding-top: 17px; }
-      .topbar { margin-bottom: 24px; }
+      .page { width: 100%; min-height: 100vh; padding: max(8px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+      .topbar { margin-bottom: 9px; }
+      .brand-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 20px; }
+      .brand-name { font-size: 18px; }
       .top-note { display: none; }
-      .intro { margin-bottom: 18px; }
-      .intro-copy { max-width: 430px; font-size: 12px; }
-      .layout { grid-template-columns: 1fr; }
-      .game-topline { min-height: 55px; padding: 10px 13px; }
-      .game-controls { align-items: flex-start; flex-direction: column; padding: 11px 13px; }
-      .touch-controls { align-self: stretch; justify-content: center; }
-      .touch-button { width: 76px; height: 68px; }
-      .library-panel { padding: 14px; }
+      .intro { display: none; }
+      .layout { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+      .library-panel { order: -1; padding: 10px; border-radius: 13px; }
+      .library-head { margin-bottom: 7px; }
+      .library-head h2 { font-size: 14px; }
       .game-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .game-card { min-height: 74px; }
-      .game-art { width: 36px; height: 36px; flex-basis: 36px; font-size: 19px; }
-      .game-copy strong { font-size: 11px; }
-      .game-copy small { font-size: 9px; }
-      .page-footer { flex-direction: column; gap: 6px; }
+      .game-card { min-height: 54px; gap: 8px; padding: 6px 8px; }
+      .game-art { width: 34px; height: 34px; flex-basis: 34px; font-size: 18px; }
+      .game-copy strong { font-size: 11px; line-height: 1.2; }
+      .game-copy small, .card-arrow, .library-tip, .page-footer { display: none; }
+      .game-panel { border-radius: 13px; }
+      .game-topline { min-height: 46px; padding: 8px 11px; }
+      .game-kicker { margin-bottom: 2px; }
+      .game-title { font-size: 14px; }
+      .score-label { font-size: 8px; }
+      .score { font-size: 16px; }
+      .fuel-display { top: 8px; left: 8px; width: 140px; padding: 7px 9px; }
+      .game-overlay { padding: 10px; }
+      .overlay-card { padding: 15px; }
+      .overlay-emoji { margin-bottom: 4px; font-size: 27px; }
+      .overlay-title { font-size: 19px; }
+      .overlay-copy { margin: 6px 0 11px; font-size: 11px; }
+      .primary-button { min-height: 40px; }
+      .game-controls { align-items: center; padding: 7px 9px; gap: 8px; }
+      .control-hint { max-width: 48%; margin: 0; font-size: 10px; line-height: 1.35; }
+      .touch-controls { flex: 0 0 auto; gap: 7px; }
+      .touch-button { width: clamp(52px, 16vw, 62px); height: clamp(52px, 16vw, 62px); border-radius: 10px; font-size: 23px; }
+      #up-control, [data-control="left"] { order: 1; }
+      #down-control, [data-control="right"] { order: 2; }
     }
     @media (max-width: 390px) {
-      .game-list { grid-template-columns: 1fr; }
-      .game-controls { gap: 10px; }
-      .control-hint { font-size: 10px; }
+      .game-controls { gap: 5px; padding-right: 7px; padding-left: 7px; }
+      .control-hint { max-width: 46%; font-size: 9px; }
+      .touch-controls { gap: 5px; }
+      .touch-button { width: 54px; height: 52px; }
+      .game-card { gap: 6px; padding-right: 6px; padding-left: 6px; }
+      .game-art { width: 30px; height: 30px; flex-basis: 30px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -140,16 +161,16 @@
 <body>
   <div class="page">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Oyunluk ana sayfa">
-        <span class="brand-icon" aria-hidden="true">▶</span>
-        <span class="brand-name">OYUN<span>LUK</span></span>
+      <a class="brand" href="#" aria-label="GameGame ana sayfa">
+        <span class="brand-icon" aria-hidden="true">G</span>
+        <span class="brand-name"><span class="brand-word">Game</span><span class="brand-word">Game</span></span>
       </a>
       <span class="top-note">Kısa bir mola, bolca eğlence ✦</span>
     </header>
 
     <main>
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">Mini oyun salonuna hoş geldin</p>
+        <p class="eyebrow">GameGame'e hoş geldin</p>
         <h1 id="page-title">Bir oyun seç.<br>Rekorunu kır.</h1>
         <p class="intro-copy">Koş, zıpla, uç veya direksiyon başına geç. Ok tuşlarını ya da telefondaki oyun kontrollerini kullan.</p>
       </section>
@@ -204,7 +225,7 @@
     </main>
 
     <footer class="page-footer">
-      <span>OYUNLUK ARCADE <span aria-hidden="true">✦</span> HER ZAMAN OYUNA HAZIR</span>
+      <span>GAMEGAME ARCADE <span aria-hidden="true">✦</span> HER ZAMAN OYUNA HAZIR</span>
       <span>Skorun bu cihazda saklanır.</span>
     </footer>
   </div>
@@ -357,12 +378,12 @@
         document.getElementById("up-control").hidden = !verticalControls;
         document.getElementById("down-control").hidden = !verticalControls;
         document.getElementById("control-hint").innerHTML = flight
-          ? "<strong>Kontroller</strong> · ← → yana uç · <strong>ESC</strong> duraklat"
+          ? "<strong>← →</strong> uçağı yönlendir"
           : dodge
-            ? "<strong>Kontroller</strong> · ↑ ↓ yukarı / aşağı hareket · <strong>ESC</strong> duraklat"
+            ? "<strong>↑ ↓</strong> yukarı / aşağı"
             : fuelRun
-              ? "<strong>Kontroller</strong> · ← → direksiyon · <strong>ESC</strong> duraklat"
-              : "<strong>Kontroller</strong> · ↑ zıpla · ↓ eğil · <strong>ESC</strong> duraklat";
+              ? "<strong>← →</strong> direksiyon"
+              : "<strong>↑</strong> zıpla · <strong>↓</strong> eğil";
         document.getElementById("up-control").textContent = "↑";
         document.getElementById("up-control").setAttribute("aria-label", game.mode === "runner" ? "Zıpla" : "Yukarı hareket et");
         document.getElementById("down-control").textContent = "↓";
@@ -1061,7 +1082,10 @@
             keys.add(keyForControl);
           } else {
             if (control === "up") jump();
-            if (control === "down") setSliding(true);
+            if (control === "down") {
+              keys.add(keyForControl);
+              setSliding(true);
+            }
           }
           if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
         });
@@ -1070,6 +1094,7 @@
           if (activeGame.mode !== "runner") {
             keys.delete(keyForControl);
           } else if (control === "down") {
+            keys.delete(keyForControl);
             setSliding(false);
           }
         }
