@@ -63,6 +63,7 @@
     .score-label { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
     .score { color: var(--lime); font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 900; }
 
+    .game-panel, .game-panel * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .playfield { position: relative; overflow: hidden; background: #171b28; touch-action: manipulation; }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 540; }
     .fuel-display { position: absolute; z-index: 1; top: 13px; left: 13px; width: 165px; padding: 9px 11px; border: 1px solid #ffffff30; border-radius: 9px; background: #111318d9; }
@@ -422,7 +423,7 @@
           : dodge
             ? "Robotunu yukarı ve aşağı hareket ettir. Neon duvarlarındaki boşluklardan geç ve uzay gemilerinden kaç."
             : fuelRun
-              ? "Araban otomatik ilerler. Sağa sola yönel, benzin bidonlarını topla; gaz hızlandırır ama yakıtı daha hızlı tüketir."
+              ? "Araban otomatik ilerler. Yeşil bidonlar yakıt kazandırır, kırmızılar yakıtını azaltır; gaz hızlandırır ama yakıtı daha hızlı tüketir."
               : "Kaktüsleri zıpla; havadaki kuşların ve pterodaktilin altından eğil.";
         setOverlay("Hazır mısın?", instructions, "OYUNA BAŞLA", game.emoji);
         drawScene();
@@ -559,7 +560,8 @@
           previousVehicleLane = laneIndex;
           vehicleObstacleIndex += 1;
           if (firstFuel || Math.random() < .4 + progress * .12) {
-            obstacles.push({ type: "fuel", x: laneX + 8, y: -46, width: 30, height: 40, color: "#d7ff64" });
+            const isBadFuel = !firstFuel && Math.random() < .25;
+            obstacles.push({ type: isBadFuel ? "fuel-bad" : "fuel", x: laneX + 8, y: -46, width: 30, height: 40, color: isBadFuel ? "#ff6262" : "#d7ff64" });
           } else if (getLevel() >= 2 && Math.random() < .2 + progress * .18) {
             obstacles.push({ type: "roadblock", x: laneX, y: -54, width: 48, height: 52, color: "#ffc857" });
           } else {
@@ -577,8 +579,9 @@
           type: bird ? "bird" : duck ? "duck" : "jump",
           x: canvas.width + 20,
           width: width,
-          height: height,
-          y: bird ? groundY - 46 - Math.random() * 5 : duck ? groundY - 55 - Math.random() * 6 : groundY - height,
+          height: bird ? 159 : height,
+          y: bird ? groundY - 180 : duck ? groundY - 55 - Math.random() * 6 : groundY - height,
+          visualY: bird ? groundY - 51 - Math.random() * 5 : undefined,
           color: activeGame.color
         });
         spawnTimer = getSpawnDelay(1.55, .78, .25);
@@ -592,7 +595,7 @@
         const difficulty = getDifficultyProgress();
         const accelerating = activeGame.mode === "fuel" && (keys.has("ArrowUp") || keys.has("w"));
         const braking = activeGame.mode === "fuel" && (keys.has("ArrowDown") || keys.has("s"));
-        const baseSpeed = activeGame.speed * (1 + difficulty * 1.25);
+        const baseSpeed = activeGame.speed * (1 + difficulty * 2);
         vehicleSpeed = activeGame.mode === "fuel"
           ? baseSpeed * (accelerating ? 1.35 : braking ? .62 : 1)
           : baseSpeed;
@@ -670,14 +673,22 @@
           const hitsDodgeGate = activeGame.mode === "dodge" && obstacle.type === "gate" && overlapsX &&
             (playerTop + playerHeight - 4 > 0 && playerTop + 4 < obstacle.gapY ||
               playerTop + playerHeight - 4 > obstacle.gapY + obstacle.gapHeight && playerTop + 4 < obstacle.height);
-          if (activeGame.mode === "fuel" && obstacle.type === "fuel" && overlapsX && overlapsY) {
-            fuel = Math.min(100, fuel + 32);
-            bonusScore += 50;
-            score += 50;
+          if (activeGame.mode === "fuel" && (obstacle.type === "fuel" || obstacle.type === "fuel-bad") && overlapsX && overlapsY) {
+            if (obstacle.type === "fuel") {
+              fuel = Math.min(100, fuel + 32);
+              bonusScore += 50;
+              score += 50;
+            } else {
+              fuel = Math.max(0, fuel - 25);
+            }
             updateScore();
             updateFuelDisplay();
             burst(player.x + player.width / 2, player.y + 10, obstacle.color, 9);
             obstacles.splice(index, 1);
+            if (fuel <= 0) {
+              endGame("Benzin bitti!");
+              return;
+            }
             continue;
           }
           const collides = activeGame.mode === "flight"
@@ -1042,7 +1053,7 @@
         }
 
         obstacles.forEach(function (obstacle) {
-          if (obstacle.type === "fuel") {
+          if (obstacle.type === "fuel" || obstacle.type === "fuel-bad") {
             const x = obstacle.x;
             const y = obstacle.y;
             ctx.save();
@@ -1056,7 +1067,11 @@
             ctx.fillStyle = "#26301d";
             ctx.fillRect(x + 11, y + 18, 12, 4);
             ctx.fillStyle = "#fff";
-            ctx.fillRect(x + 14, y + 11, 6, 4);
+            if (obstacle.type === "fuel-bad") {
+              ctx.fillRect(x + 13, y + 17, 8, 3);
+            } else {
+              ctx.fillRect(x + 14, y + 11, 6, 4);
+            }
           } else if (obstacle.type === "roadblock") {
             ctx.save();
             ctx.fillStyle = "#24262a";
@@ -1122,7 +1137,7 @@
         ctx.fillStyle = obstacle.color;
         if (obstacle.type === "bird" && activeGame.theme === "dino") {
           const center = obstacle.x + obstacle.width / 2;
-          const bodyY = obstacle.y + obstacle.height * .6;
+          const bodyY = obstacle.visualY === undefined ? obstacle.y + obstacle.height * .6 : obstacle.visualY + 15;
           const wing = Math.sin(elapsed * 20 + obstacle.x * .08) * 6;
           ctx.fillStyle = "#f3c878";
           ctx.beginPath();
@@ -1206,6 +1221,9 @@
       }
 
       startButton.addEventListener("click", startGame);
+      document.querySelector(".game-panel").addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+      });
       canvas.addEventListener("pointerdown", function (event) {
         event.preventDefault();
         jump();
