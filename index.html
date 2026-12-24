@@ -336,7 +336,7 @@
       }
 
       function getDifficultyProgress() {
-        return 1 - Math.pow(.82, getLevel() - 1);
+        return Math.min((getLevel() - 1) / 12, 1);
       }
 
       function getSpawnDelay(initial, minimum, variation) {
@@ -573,15 +573,14 @@
 
         const bird = getLevel() >= 2 && Math.random() < .16 + progress * .22;
         const duck = !bird && Math.random() < .35 + progress * .1;
-        const width = bird ? 44 : duck ? 48 + Math.random() * 22 : 25 + Math.random() * (24 + progress * 10);
-        const height = bird ? 25 : duck ? 22 : 36 + Math.random() * (45 + progress * 18);
+        const width = bird ? 64 : duck ? 48 + Math.random() * 22 : 25 + Math.random() * (24 + progress * 10);
+        const height = bird ? 120 : duck ? 22 : 36 + Math.random() * (45 + progress * 18);
         obstacles.push({
           type: bird ? "bird" : duck ? "duck" : "jump",
           x: canvas.width + 20,
           width: width,
-          height: bird ? 159 : height,
-          y: bird ? groundY - 180 : duck ? groundY - 55 - Math.random() * 6 : groundY - height,
-          visualY: bird ? groundY - 51 - Math.random() * 5 : undefined,
+          height: height,
+          y: bird ? groundY - height - 25 : duck ? groundY - 55 - Math.random() * 6 : groundY - height,
           color: activeGame.color
         });
         spawnTimer = getSpawnDelay(1.55, .78, .25);
@@ -595,7 +594,7 @@
         const difficulty = getDifficultyProgress();
         const accelerating = activeGame.mode === "fuel" && (keys.has("ArrowUp") || keys.has("w"));
         const braking = activeGame.mode === "fuel" && (keys.has("ArrowDown") || keys.has("s"));
-        const baseSpeed = activeGame.speed * (1 + difficulty * 2);
+        const baseSpeed = activeGame.speed * (1 + difficulty);
         vehicleSpeed = activeGame.mode === "fuel"
           ? baseSpeed * (accelerating ? 1.35 : braking ? .62 : 1)
           : baseSpeed;
@@ -643,7 +642,7 @@
         spawnTimer -= delta;
         if (spawnTimer <= 0) spawnObstacle();
         if (activeGame.mode !== "runner") {
-          const obstacleSpeed = speed * (1.08 + difficulty * .14);
+          const obstacleSpeed = speed * 1.08;
           if (activeGame.mode === "flight" || activeGame.mode === "fuel") {
             obstacles.forEach(function (obstacle) { obstacle.y += obstacleSpeed * delta; });
             obstacles = obstacles.filter(function (obstacle) { return obstacle.y < canvas.height + 35; });
@@ -1137,25 +1136,29 @@
         ctx.fillStyle = obstacle.color;
         if (obstacle.type === "bird" && activeGame.theme === "dino") {
           const center = obstacle.x + obstacle.width / 2;
-          const bodyY = obstacle.visualY === undefined ? obstacle.y + obstacle.height * .6 : obstacle.visualY + 15;
-          const wing = Math.sin(elapsed * 20 + obstacle.x * .08) * 6;
+          const bottom = obstacle.y + obstacle.height;
           ctx.fillStyle = "#f3c878";
           ctx.beginPath();
-          ctx.ellipse(center, bodyY, 14, 6, 0, 0, Math.PI * 2);
+          ctx.moveTo(center - 8, obstacle.y + 4);
+          ctx.lineTo(obstacle.x + 4, obstacle.y + 18);
+          ctx.lineTo(obstacle.x + 6, bottom - 8);
+          ctx.lineTo(center - 16, bottom - 8);
+          ctx.lineTo(center, bottom - 27);
+          ctx.lineTo(center + 16, bottom - 8);
+          ctx.lineTo(obstacle.x + obstacle.width - 6, bottom - 8);
+          ctx.lineTo(obstacle.x + obstacle.width - 4, obstacle.y + 18);
+          ctx.lineTo(center + 8, obstacle.y + 4);
+          ctx.closePath();
           ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(center - 2, bodyY);
-          ctx.quadraticCurveTo(center - 11, bodyY - 12 + wing, center - 18, bodyY - 10 + wing);
-          ctx.quadraticCurveTo(center - 15, bodyY - 1, center - 2, bodyY + 2);
-          ctx.fill();
+          ctx.fillRect(center - 11, obstacle.y + 5, 22, obstacle.height - 13);
           ctx.fillStyle = "#ff9a62";
           ctx.beginPath();
-          ctx.moveTo(center + 12, bodyY - 2);
-          ctx.lineTo(center + 21, bodyY + 1);
-          ctx.lineTo(center + 12, bodyY + 3);
+          ctx.moveTo(center + 8, obstacle.y + 12);
+          ctx.lineTo(center + 19, obstacle.y + 17);
+          ctx.lineTo(center + 8, obstacle.y + 21);
           ctx.fill();
           ctx.fillStyle = "#27212a";
-          ctx.fillRect(center + 7, bodyY - 4, 2, 2);
+          ctx.fillRect(center + 3, obstacle.y + 10, 3, 3);
           return;
         }
         if (obstacle.type === "duck" && activeGame.theme === "dino") {
@@ -1194,8 +1197,8 @@
 
       function drawPlayer() {
         const x = player.x;
-        const y = player.y + (player.sliding ? 15 : 0);
-        const h = player.sliding ? 29 : player.height;
+        const y = player.y + (player.sliding ? player.height - 25 : 0);
+        const h = player.sliding ? 25 : player.height;
         const color = activeGame.color;
         ctx.fillStyle = color;
         ctx.fillRect(x + 5, y + 8, 25, h - 10);
